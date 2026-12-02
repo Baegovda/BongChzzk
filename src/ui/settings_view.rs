@@ -81,7 +81,7 @@ fn now_ms() -> u64 {
 }
 
 pub fn show(ui: &mut egui::Ui, s: &mut Settings, ctx: &mut SettingsCtx) -> bool {
-    let id = ui.id().with("settings_local");
+    let id = ui.scope_id().with("settings_local");
     let mut loc: Local = ui.data_mut(|d| d.get_temp(id)).unwrap_or_default();
     let mut ch = false;
 
