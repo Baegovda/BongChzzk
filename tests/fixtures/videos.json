@@ -1,0 +1,129 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "page": 0,
+  "size": 3,
+  "totalCount": 810,
+  "totalPages": 270,
+  "data": [
+   {
+    "videoNo": 16464902,
+    "videoId": null,
+    "videoTitle": "gta6  특이한거 구경하기 ",
+    "videoType": "REPLAY",
+    "publishDate": "2026-12-02 07:03:15",
+    "thumbnailImageUrl": null,
+    "trailerUrl": null,
+    "duration": 37798,
+    "readCount": 3633,
+    "publishDateAt": 1796162595437,
+    "categoryType": "GAME",
+    "videoCategory": "Grand_Theft_Auto_VI",
+    "videoCategoryValue": "GTA 6",
+    "exposure": false,
+    "adult": true,
+    "clipActive": true,
+    "livePv": 130064,
+    "tags": [
+     "신작",
+     "스팀",
+     "game"
+    ],
+    "commentActive": true,
+    "channel": {
+     "channelId": "7ce8032370ac5121dcabce7bad375ced",
+     "channelName": "풍월량",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyMzEyMjBfNzgg/MDAxNzAyOTk5MDU4NTQ1.q74UANafs4egu_GflqIXrKZvqweabjdsqb3q7F-vEPEg.0DlZf3Myopu6ITUmTkOYLU-GKcBLotgKn61A0o9ZAN4g.PNG/7d354ef2-b2a8-4276-8c12-5be7f6301ae0-profile_image-600x600.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   },
+   {
+    "videoNo": 16448427,
+    "videoId": null,
+    "videoTitle": "풍월량",
+    "videoType": "REPLAY",
+    "publishDate": "2026-12-01 05:19:52",
+    "thumbnailImageUrl": null,
+    "trailerUrl": null,
+    "duration": 31290,
+    "readCount": 5646,
+    "publishDateAt": 1796069992335,
+    "categoryType": null,
+    "videoCategory": "",
+    "videoCategoryValue": "",
+    "exposure": false,
+    "adult": true,
+    "clipActive": true,
+    "livePv": 105080,
+    "tags": [
+     "신작",
+     "스팀",
+     "game"
+    ],
+    "commentActive": true,
+    "channel": {
+     "channelId": "7ce8032370ac5121dcabce7bad375ced",
+     "channelName": "풍월량",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyMzEyMjBfNzgg/MDAxNzAyOTk5MDU4NTQ1.q74UANafs4egu_GflqIXrKZvqweabjdsqb3q7F-vEPEg.0DlZf3Myopu6ITUmTkOYLU-GKcBLotgKn61A0o9ZAN4g.PNG/7d354ef2-b2a8-4276-8c12-5be7f6301ae0-profile_image-600x600.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   },
+   {
+    "videoNo": 16433989,
+    "videoId": null,
+    "videoTitle": "풍월량",
+    "videoType": "REPLAY",
+    "publishDate": "2026-11-30 07:21:54",
+    "thumbnailImageUrl": null,
+    "trailerUrl": null,
+    "duration": 38931,
+    "readCount": 7300,
+    "publishDateAt": 1795990914220,
+    "categoryType": null,
+    "videoCategory": "",
+    "videoCategoryValue": "",
+    "exposure": false,
+    "adult": true,
+    "clipActive": true,
+    "livePv": 108034,
+    "tags": [
+     "신작",
+     "스팀",
+     "game"
+    ],
+    "commentActive": true,
+    "channel": {
+     "channelId": "7ce8032370ac5121dcabce7bad375ced",
+     "channelName": "풍월량",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyMzEyMjBfNzgg/MDAxNzAyOTk5MDU4NTQ1.q74UANafs4egu_GflqIXrKZvqweabjdsqb3q7F-vEPEg.0DlZf3Myopu6ITUmTkOYLU-GKcBLotgKn61A0o9ZAN4g.PNG/7d354ef2-b2a8-4276-8c12-5be7f6301ae0-profile_image-600x600.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   }
+  ]
+ }
+}

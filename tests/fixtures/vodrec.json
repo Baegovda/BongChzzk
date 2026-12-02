@@ -1,0 +1,131 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "size": 3,
+  "page": {
+   "next": {
+    "publishDateAt": 1796216398052,
+    "readCount": 11714
+   },
+   "prev": null
+  },
+  "data": [
+   {
+    "videoNo": 16448940,
+    "videoId": "4A8B0DFAD998E8EC3CC34CB271770CEF068C",
+    "videoTitle": "덕질하는삼겹살님의 라이브 방송?",
+    "videoType": "REPLAY",
+    "publishDate": "2026-12-01 07:18:16",
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20261201_85/1796076667866USPzB_JPEG/Eb16DawNLE_01.jpg",
+    "trailerUrl": "https://a01-g-naver-vod.akamaized.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/trailer/1796076106390/157745d1-ed2f-11f1-be09-48df377036d6.mp4?__gda__=1796267927_3260bd7bf9ad3dd61e5defd1172fc512",
+    "duration": 34275,
+    "readCount": 14618,
+    "publishDateAt": 1796077096352,
+    "categoryType": "GAME",
+    "videoCategory": "various_games",
+    "videoCategoryValue": "종합 게임",
+    "exposure": false,
+    "adult": false,
+    "clipActive": true,
+    "livePv": 211998,
+    "tags": [
+     "스텔라이브",
+     "4기생",
+     "히요리"
+    ],
+    "commentActive": true,
+    "channel": {
+     "channelId": "49d2c3cf8f0b2843d934ec15e82bb54c",
+     "channelName": "하나요 히요리",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNjEwMTFfNzkg/MDAxNzkxNzA1ODc0MjIx.hDdPLiY5o5Jsikmwc2GcIq5V6zGAT9BKPenPqIR3_7gg.BOPBBvxHuF1OkR54Su1XmlL1D43iZzGXzB5RR3sxYE4g.PNG/image.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   },
+   {
+    "videoNo": 16453036,
+    "videoId": "28CDF91716DBDB88C8A5CE9C21A45569D98F",
+    "videoTitle": "2026 치지직컵 같이보기 TT 응원방",
+    "videoType": "REPLAY",
+    "publishDate": "2026-12-01 18:51:11",
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20261201_50/1796118671867sdD1K_JPEG/XE5nYbFypa_06.jpg",
+    "trailerUrl": "https://a01-g-naver-vod.akamaized.net/glive/c/read/v2/VOD_ALPHA/glive/28CDF91716DBDB88C8A5CE9C21A45569D98F/trailer/1796118441331/e333b456-ed7c-11f1-96d7-a0369ffd9ff0.mp4?__gda__=1796266288_dfb57efefe6bf996d4ead2dd8a4de9f5",
+    "duration": 13352,
+    "readCount": 13698,
+    "publishDateAt": 1796118670767,
+    "categoryType": "GAME",
+    "videoCategory": "League_of_Legends",
+    "videoCategoryValue": "리그 오브 레전드",
+    "exposure": false,
+    "adult": false,
+    "clipActive": false,
+    "livePv": 177903,
+    "tags": [],
+    "commentActive": true,
+    "channel": {
+     "channelId": "42597020c1a79fb151bd9b9beaa9779b",
+     "channelName": "파카",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNDAyMTRfNDMg/MDAxNzA3OTA5MTQ5NDU4.G5K-PKWURUPk7PC42iPSXn6YSOBF2I2PAW1Smzt0Wk4g.nwSoSF4VAZshbbuf2ksHk68NA5dZTqhFequVgvGWEHgg.JPEG/333333.jpg",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   },
+   {
+    "videoNo": 16471876,
+    "videoId": "6B570B2B82B404FE7F21B915120ECAA4C9CF",
+    "videoTitle": "[시즌2 EP.18 동쪽으로]",
+    "videoType": "UPLOAD",
+    "publishDate": "2026-12-02 21:59:58",
+    "thumbnailImageUrl": "https://nng-phinf.pstatic.net/MjAyNjEyMDJfMjI5/MDAxNzk2MjE2MjIzOTAw.Xbye6Uh3wuawZol-BXY1psoQ6pKhR6ejkoar4l1OqCYg.rHRPu_3mO1itnROdjS_vvtWIh_Fc1xlLQRydD1Qzzb0g.JPEG/image.jpg?type=o500x280_blur",
+    "trailerUrl": "https://a01-g-naver-vod.akamaized.net/glive/c/read/v2/VOD_ALPHA/glive/6B570B2B82B404FE7F21B915120ECAA4C9CF/trailer/1796216143623/2d18f317-ee50-11f1-95d2-a0369ffabecc.mp4?__gda__=1796270405_6c3b1cfb2034c5882a78cac1d60459dd",
+    "duration": 499,
+    "readCount": 11714,
+    "publishDateAt": 1796216398052,
+    "categoryType": "GAME",
+    "videoCategory": "",
+    "videoCategoryValue": "",
+    "exposure": false,
+    "adult": false,
+    "clipActive": false,
+    "livePv": 0,
+    "tags": [
+     "ai영상",
+     "ai음악",
+     "포스트아포칼립스",
+     "문명",
+     "멸망"
+    ],
+    "commentActive": true,
+    "channel": {
+     "channelId": "79dded36cef45059deda74f7f4a1b18d",
+     "channelName": "문명BK",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNjExMTlfMTQz/MDAxNzk1MDg0MzU3NzEy.2ATtfQjlmhcHMTwY2aIzBIDdhDEbC6CY0TDVYfuNRYIg.dyeQvrxxxG6TOtq41qFA9O7JMBJAIY89Su-h214Yelsg.PNG/image.png",
+     "verifiedMark": false,
+     "verifiedMarkType": null,
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    },
+    "blindType": null,
+    "watchTimeline": null,
+    "paidProductId": null,
+    "tvAppViewingPolicyType": "ALLOWED",
+    "chapterActive": false
+   }
+  ]
+ }
+}

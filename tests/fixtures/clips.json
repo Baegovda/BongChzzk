@@ -1,0 +1,69 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "size": 3,
+  "page": {
+   "next": {
+    "clipUID": "3lnVEbr3cQ",
+    "readCount": 67729
+   },
+   "prev": null
+  },
+  "data": [
+   {
+    "clipUID": "X5skc6ZB6U",
+    "videoId": "6BE2D5A0FD31F7EA081C94FEAD07D0938CB0",
+    "clipTitle": "이건뭐야ㅋㅋㅋ",
+    "ownerChannelId": "7ce8032370ac5121dcabce7bad375ced",
+    "ownerChannel": null,
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20260320_189/1773966567490b2Sgy_JPEG/uBTtItlqXX_03.jpg",
+    "categoryType": "GAME",
+    "clipCategory": "CrimsonDesert",
+    "duration": 60,
+    "adult": false,
+    "createdDate": "2026-03-20 09:28:28",
+    "recId": "{\"seedClipUID\":\"X5skc6ZB6U\",\"fromType\":\"CHANNEL\",\"listType\":\"CHANNEL\",\"orderType\":\"POPULAR\",\"filterType\":\"ALL\",\"channelId\":\"7ce8032370ac5121dcabce7bad375ced\"}",
+    "readCount": 118483,
+    "blindType": null,
+    "privateUserBlock": false
+   },
+   {
+    "clipUID": "QN4NR0MHyB",
+    "videoId": "33D92DAE9448C2AB37E6E54D1EE0CF3661FB",
+    "clipTitle": "풍월량의 마음에 쏙 드는 신작 게임 ㅋㅋㅋㅋㅋㅋㅋㅋ",
+    "ownerChannelId": "7ce8032370ac5121dcabce7bad375ced",
+    "ownerChannel": null,
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20250303_131/1741003620875gkY7N_JPEG/XH1xfMzAJ4_03.jpg",
+    "categoryType": null,
+    "clipCategory": "",
+    "duration": 60,
+    "adult": false,
+    "createdDate": "2025-03-03 21:06:17",
+    "recId": "{\"seedClipUID\":\"QN4NR0MHyB\",\"fromType\":\"CHANNEL\",\"listType\":\"CHANNEL\",\"orderType\":\"POPULAR\",\"filterType\":\"ALL\",\"channelId\":\"7ce8032370ac5121dcabce7bad375ced\"}",
+    "readCount": 73059,
+    "blindType": null,
+    "privateUserBlock": false
+   },
+   {
+    "clipUID": "3lnVEbr3cQ",
+    "videoId": "B7A117681436C4A3327B1A6E59F66CD0473A",
+    "clipTitle": "도네타이밍 개웃곀ㅋㅋㅋㅋㅋㅋㅋ",
+    "ownerChannelId": "7ce8032370ac5121dcabce7bad375ced",
+    "ownerChannel": null,
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20250201_250/1738411735617ryGk3_JPEG/X3BO9IkdpR_03.jpg",
+    "categoryType": null,
+    "clipCategory": null,
+    "duration": 14,
+    "adult": false,
+    "createdDate": "2025-02-01 21:08:43",
+    "recId": "{\"seedClipUID\":\"3lnVEbr3cQ\",\"fromType\":\"CHANNEL\",\"listType\":\"CHANNEL\",\"orderType\":\"POPULAR\",\"filterType\":\"ALL\",\"channelId\":\"7ce8032370ac5121dcabce7bad375ced\"}",
+    "readCount": 67729,
+    "blindType": null,
+    "privateUserBlock": false
+   }
+  ],
+  "hasStreamerClips": false,
+  "hasAiGeneratedClips": false
+ }
+}

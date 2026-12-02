@@ -1,0 +1,100 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "size": 2,
+  "page": {
+   "next": {
+    "offset": 2
+   },
+   "prev": null
+  },
+  "data": [
+   {
+    "live": {
+     "liveTitle": "솔조25 주식 / 국내주식 / 해외주식 / 토스증권 / 비트코인 / 알트코인 / 코인 / 지표, 보조지표 설정법 / 트레이딩뷰 ",
+     "liveImageUrl": "https://livecloud-thumb.akamaized.net/chzzk/livecloud/KR/stream/36179361/live/22527452/record/62425116/thumbnail/image_{type}.jpg",
+     "defaultThumbnailImageUrl": null,
+     "concurrentUserCount": 0,
+     "cvExposure": true,
+     "accumulateCount": 0,
+     "openDate": "2026-12-02 09:19:11",
+     "liveId": 22527452,
+     "adult": false,
+     "tags": [
+      "코인",
+      "비트코인",
+      "알트코인",
+      "주식",
+      "해외주식"
+     ],
+     "chatChannelId": "N2txWh",
+     "categoryType": "GAME",
+     "liveCategory": "Stock_Exchange_Game_Simulator",
+     "liveCategoryValue": "주식 거래 및 투자가 포함된 증권거래소 게임 시뮬레이터",
+     "dropsCampaignNo": null,
+     "watchPartyNo": null,
+     "watchPartyTag": null,
+     "watchPartyPaidProductId": null,
+     "watchPartyType": null,
+     "paidProductId": null,
+     "channelId": "4fb093dcb9c65129d599a7e4bb82967c",
+     "livePlaybackJson": null,
+     "previewPlaybackJson": null,
+     "blindType": null,
+     "tvAppViewingPolicyType": "ALLOWED",
+     "party": null
+    },
+    "channel": {
+     "channelId": "4fb093dcb9c65129d599a7e4bb82967c",
+     "channelName": "솔조25",
+     "channelImageUrl": "",
+     "verifiedMark": false,
+     "verifiedMarkType": null,
+     "officialChannel": false,
+     "firstBroadcastDate": "2025-01-25 10:12:11"
+    }
+   },
+   {
+    "live": {
+     "liveTitle": "이번시즌은 다른가 ",
+     "liveImageUrl": "https://livecloud-thumb.akamaized.net/chzzk/livecloud/KR/stream/35641848/live/22528742/record/62427101/thumbnail/image_{type}.jpg",
+     "defaultThumbnailImageUrl": null,
+     "concurrentUserCount": 9,
+     "cvExposure": true,
+     "accumulateCount": 0,
+     "openDate": "2026-12-02 11:26:52",
+     "liveId": 22528742,
+     "adult": false,
+     "tags": [],
+     "chatChannelId": "N2tyGh",
+     "categoryType": "GAME",
+     "liveCategory": "Teamfight_Tactics",
+     "liveCategoryValue": "전략적 팀 전투",
+     "dropsCampaignNo": null,
+     "watchPartyNo": null,
+     "watchPartyTag": null,
+     "watchPartyPaidProductId": null,
+     "watchPartyType": null,
+     "paidProductId": null,
+     "channelId": "a322cf4704e0bbf1d3c1afc2b9448fb3",
+     "livePlaybackJson": null,
+     "previewPlaybackJson": null,
+     "blindType": null,
+     "tvAppViewingPolicyType": "ALLOWED",
+     "party": null
+    },
+    "channel": {
+     "channelId": "a322cf4704e0bbf1d3c1afc2b9448fb3",
+     "channelName": "xuxubaobao",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNjExMDJfMjg0/MDAxNzkzNjE5NzgxMDM1.tvmhyg8cJzijXzmnFR_tYCkY6Qan-rLwz91pR-p7H6Eg.ij9yOfTypBX6o2w6EEAHg2CKhZ81cwEtsugd6bUb1ZMg.JPEG/image.jpg",
+     "verifiedMark": false,
+     "verifiedMarkType": null,
+     "officialChannel": false,
+     "activatedChannelBadgeIds": [],
+     "firstBroadcastDate": "2025-11-30 01:38:17"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "hasProfile": false,
+  "userIdHash": null,
+  "nickname": null,
+  "profileImageUrl": null,
+  "penalties": null,
+  "officialNotiAgree": false,
+  "officialNotiAgreeUpdatedDate": null,
+  "verifiedMark": false,
+  "verifiedMarkType": null,
+  "loggedIn": false
+ }
+}

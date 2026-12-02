@@ -1,0 +1,48 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "size": 1,
+  "page": {
+   "next": {
+    "offset": 1
+   },
+   "prev": null
+  },
+  "data": [
+   {
+    "video": {
+     "videoNo": 16403592,
+     "videoId": "C29F677767BAC7EA4D33AA046530BF438031",
+     "videoTitle": "​C​a​l​l​ ​o​f​ ​D​u​t​y​®​_​ ​M​o​d​e​r​n​ ​W​a​r​f​a​r​e​®​ ​I​I​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​",
+     "videoType": "UPLOAD",
+     "publishDate": "2026-11-28 16:30:29",
+     "thumbnailImageUrl": "https://video-phinf.pstatic.net/20261128_22/1795850669196ELBHD_JPEG/0sf34QCRAE_01.jpg?type=o500x280_blur",
+     "duration": 484,
+     "readCount": 0,
+     "channelId": "af193983bf1b5ef8cd38abab2302a2d6",
+     "publishDateAt": 1795851028868,
+     "adult": false,
+     "categoryType": "GAME",
+     "videoCategory": "",
+     "videoCategoryValue": "",
+     "blindType": null,
+     "watchTimeline": null,
+     "paidProductId": null,
+     "livePv": 0,
+     "tags": [],
+     "tvAppViewingPolicyType": "ALLOWED"
+    },
+    "channel": {
+     "channelId": "af193983bf1b5ef8cd38abab2302a2d6",
+     "channelName": "easy의 모던워페어",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNTEyMDdfNjMg/MDAxNzY1MTA3MjE3MTg3.VbB0BznxwyduzBD6B5XXVjQyaZ_pTA07LI_7uPTljqgg.8n2iIkJVZRVZ2H9KteYVb9iMz0KWTNRnueOmNhZv02Ug.PNG/image.png",
+     "verifiedMark": false,
+     "verifiedMarkType": null,
+     "officialChannel": false,
+     "activatedChannelBadgeIds": []
+    }
+   }
+  ]
+ }
+}

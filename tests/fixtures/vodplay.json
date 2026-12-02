@@ -1,0 +1,433 @@
+{
+ "period": [
+  {
+   "adaptationSet": [
+    {
+     "mimeType": "video/mp4",
+     "otherAttributes": {},
+     "representation": [
+      {
+       "any": [
+        {
+         "value": "1080P_1920_8000_192",
+         "kind": "qualityId"
+        },
+        {
+         "value": "60",
+         "kind": "fps"
+        },
+        {
+         "value": "1080",
+         "kind": "resolution"
+        }
+       ],
+       "width": 1920,
+       "height": 1080,
+       "frameRate": "60",
+       "mimeType": "video/mp4",
+       "codecs": "avc1.64002a,mp4a.40.2",
+       "otherAttributes": {},
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/pd/1796076106390/ed0835e1-ed0a-11f1-a7ef-80615f0bcbf0.mp4?_lsu_sa_=6495e7f051b66236f5d435566b755db2cee43628c40aaf253e6720cdd7df3975e0227ae16d65250f30f33502db368bfc596d169ad5fff175ff9ffb71c0c14a3b681717dcf0bee8c4fb1dc4fa2b64fc8d",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "PD_1080P_1920_8000_192",
+       "bandwidth": 8194000
+      },
+      {
+       "any": [
+        {
+         "value": "144P_256_128_64",
+         "kind": "qualityId"
+        },
+        {
+         "value": "30",
+         "kind": "fps"
+        },
+        {
+         "value": "144",
+         "kind": "resolution"
+        }
+       ],
+       "width": 256,
+       "height": 144,
+       "frameRate": "30",
+       "mimeType": "video/mp4",
+       "codecs": "avc1.4dc00c,mp4a.40.2",
+       "otherAttributes": {},
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/pd/1796076106390/ed0bb852-ed0a-11f1-a7ef-80615f0bcbf0.mp4?_lsu_sa_=65551ff9715462a62bd125566b957fb3be8735c8d8046fb733f71ecd879a38b5b42aea6f6c25ff0410803972bb3fdb1d636ad3ecaebd93664034acba0419024d6349669746a130eb014047e1fc4936e2",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "PD_144P_256_128_64",
+       "bandwidth": 172000
+      },
+      {
+       "any": [
+        {
+         "value": "720P_1280_4000_192",
+         "kind": "qualityId"
+        },
+        {
+         "value": "60",
+         "kind": "fps"
+        },
+        {
+         "value": "720",
+         "kind": "resolution"
+        }
+       ],
+       "width": 1280,
+       "height": 720,
+       "frameRate": "60",
+       "mimeType": "video/mp4",
+       "codecs": "avc1.4d4020,mp4a.40.2",
+       "otherAttributes": {},
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/pd/1796076106390/ed04b370-ed0a-11f1-a7ef-80615f0bcbf0.mp4?_lsu_sa_=69554bfcd18b6f865cd8f5826fc5d9b59ed53f1891014f073c3723cbc7a73025aa2c4a416125380e301d31b2483ebb8c1e1fd26a1c50b6a17ad49ae0422f518e94f4d3cd39007853982ce13b2468a467",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "PD_720P_1280_4000_192",
+       "bandwidth": 3193000
+      }
+     ],
+     "actuate": "ON_REQUEST",
+     "maxWidth": 1920,
+     "maxHeight": 1080,
+     "segmentAlignment": "false",
+     "subsegmentAlignment": "false",
+     "subsegmentStartsWithSAP": 0
+    },
+    {
+     "mimeType": "video/mp2t",
+     "otherAttributes": {
+      "m3u": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/a8e92891-ed38-11f1-82c5-48df3772560e.m3u8?_lsu_sa_=659523f391b86df610ddd58b6835a0b89e7d3c581a027f8f345749caf7a63e1502254a316c65f60e00eb3b32e937bbcb98e42494b3371f6b784a45d416719d8cb15b076c5b99f97ded29edf3771381835e4755f33f1ed0039abfee952e2ae934d7573899094a6087e5c1bb5164a6056c0284620651f5e64fa423f0b31dc48872"
+     },
+     "representation": [
+      {
+       "any": [
+        {
+         "value": "1080P_1920_8000_192",
+         "kind": "qualityId"
+        },
+        {
+         "value": "60",
+         "kind": "fps"
+        },
+        {
+         "value": "1080",
+         "kind": "resolution"
+        }
+       ],
+       "width": 1920,
+       "height": 1080,
+       "frameRate": "60",
+       "codecs": "avc1.64002a,mp4a.40.2",
+       "otherAttributes": {
+        "m3u": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/1555b40b-ed2f-11f1-be09-48df377036d6.m3u8?_lsu_sa_=659523f391b86df610ddd58b6835a0b89e7d3c581a027f8f345749caf7a63e1502254a316c65f60e00eb3b32e937bbcb98e42494b3371f6b784a45d416719d8cb15b076c5b99f97ded29edf3771381835e4755f33f1ed0039abfee952e2ae934d7573899094a6087e5c1bb5164a6056c0284620651f5e64fa423f0b31dc48872"
+       },
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "1555b40b-ed2f-11f1-be09-48df377036d6",
+       "bandwidth": 8194000
+      },
+      {
+       "any": [
+        {
+         "value": "144P_256_128_64",
+         "kind": "qualityId"
+        },
+        {
+         "value": "30",
+         "kind": "fps"
+        },
+        {
+         "value": "144",
+         "kind": "resolution"
+        }
+       ],
+       "width": 256,
+       "height": 144,
+       "frameRate": "30",
+       "codecs": "avc1.4dc00c,mp4a.40.2",
+       "otherAttributes": {
+        "m3u": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/c4a851fc-ed14-11f1-b9eb-a0369ffbf87c.m3u8?_lsu_sa_=659523f391b86df610ddd58b6835a0b89e7d3c581a027f8f345749caf7a63e1502254a316c65f60e00eb3b32e937bbcb98e42494b3371f6b784a45d416719d8cb15b076c5b99f97ded29edf3771381835e4755f33f1ed0039abfee952e2ae934d7573899094a6087e5c1bb5164a6056c0284620651f5e64fa423f0b31dc48872"
+       },
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "c4a851fc-ed14-11f1-b9eb-a0369ffbf87c",
+       "bandwidth": 172000
+      },
+      {
+       "any": [
+        {
+         "value": "720P_1280_4000_192",
+         "kind": "qualityId"
+        },
+        {
+         "value": "60",
+         "kind": "fps"
+        },
+        {
+         "value": "720",
+         "kind": "resolution"
+        }
+       ],
+       "width": 1280,
+       "height": 720,
+       "frameRate": "60",
+       "codecs": "avc1.4d4020,mp4a.40.2",
+       "otherAttributes": {
+        "m3u": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/9ba30527-ed29-11f1-b58f-a0369ffdad7c.m3u8?_lsu_sa_=659523f391b86df610ddd58b6835a0b89e7d3c581a027f8f345749caf7a63e1502254a316c65f60e00eb3b32e937bbcb98e42494b3371f6b784a45d416719d8cb15b076c5b99f97ded29edf3771381835e4755f33f1ed0039abfee952e2ae934d7573899094a6087e5c1bb5164a6056c0284620651f5e64fa423f0b31dc48872"
+       },
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive_2026_12_01_925/hls/",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "9ba30527-ed29-11f1-b58f-a0369ffdad7c",
+       "bandwidth": 3193000
+      }
+     ],
+     "actuate": "ON_REQUEST",
+     "maxWidth": 1920,
+     "maxHeight": 1080,
+     "segmentAlignment": "false",
+     "subsegmentAlignment": "false",
+     "subsegmentStartsWithSAP": 0
+    },
+    {
+     "mimeType": "audio/mp4",
+     "otherAttributes": {},
+     "representation": [
+      {
+       "any": [
+        {
+         "value": "MP4A02_128_SEGBASE",
+         "kind": "qualityId"
+        }
+       ],
+       "audioSamplingRate": "48000",
+       "mimeType": "audio/mp4",
+       "codecs": "mp4a.40.2",
+       "otherAttributes": {
+        "m3u": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/cmaf/1796076106390/02650ad4-ed0d-11f1-be09-48df377036d6/media.m3u8?_lsu_sa_=6c65a9f39198654624dad5be665563b22e4a3a78cb081f333d8703cf572c3805f6201a196ab5cd0050c837d22a328b5f0e4747032dd82aaff3fac890b1103133de9039c311e825ea9ba831f63ab45a1b0a66435d386eb22887c15bcd1664de3f45056b57b6666b197a8468f814d7984818dc90c3c29cbaf26d003b3e1c3b844feea454bd892e55694c4b6a46b8f09633",
+        "mpd": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/cmaf/1796076106390/02650ad4-ed0d-11f1-be09-48df377036d6/manifest.mpd?_lsu_sa_=628588fdb1b368e62bd2856766456ab34edf3e0805046f1e34f771c3974f3f555b202a1b64a51601f0693bf207349b2dd13da9a0b5d0d7aa346914dcde2655e244ceb6e5577e44609d5538582b36904eb6e6154b6b2373aef5d299bbb8d90cb16fe261bcf6eb7124850b6fb1df8e0ebec2bd0f19af591e09ba98b286db0649f38a78f8f6d5686b030a8473031b7d09dd"
+       },
+       "baseURL": [
+        {
+         "value": "https://b01-kr-naver-vod.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/cmaf/1796076106390/02650ad4-ed0d-11f1-be09-48df377036d6/02650ad4-ed0d-11f1-be09-48df377036d6.m4a?_lsu_sa_=61754df0c17b6cc66bd855cd6ae506bc4e8f3a48bb091fbd38b7b9c837b731a529212a9c69458203a0863a22d53d4b2f6072894edc29a99553583112df86c0b94df48eb46b90c8720c98f2007672106b",
+         "otherAttributes": {}
+        }
+       ],
+       "id": "02650ad4-ed0d-11f1-be09-48df377036d6",
+       "bandwidth": 128000
+      }
+     ],
+     "actuate": "ON_REQUEST",
+     "segmentAlignment": "false",
+     "subsegmentAlignment": "true",
+     "subsegmentStartsWithSAP": 0
+    }
+   ],
+   "supplementalProperty": [
+    {
+     "any": [
+      {
+       "title": "덕질하는삼겹살님의 라이브 방송?",
+       "cover": [
+        {
+         "value": "https://video-phinf.pstatic.net/20261201_85/1796076667866USPzB_JPEG/Eb16DawNLE_01.jpg",
+         "type": "URL"
+        }
+       ],
+       "playCount": 14619,
+       "lang": "en-US"
+      },
+      {
+       "provider": [
+        {
+         "name": "NAVER"
+        }
+       ],
+       "creator": [
+        {
+         "id": "49d2****************************"
+        }
+       ]
+      },
+      {
+       "seekingThumbnail": [
+        {
+         "page": {
+          "total": 6,
+          "row": 10,
+          "column": 10,
+          "totalPieceSize": 573
+         },
+         "piece": {
+          "width": 320,
+          "height": 180,
+          "intervalType": "MILLISECOND",
+          "interval": 60000
+         },
+         "source": {
+          "value": "https://resources-rmcnmv.pstatic.net/glive/c/read/v2/VOD_ALPHA/glive/4A8B0DFAD998E8EC3CC34CB271770CEF068C/thumbnail/1796076106390/9bb18419-ed29-11f1-b58f-a0369ffdad7c/sprite_1ee6b035-ed2a-11f1-b7df-d4f5efa890c6_#.jpg",
+          "patternType": "SEQUENCE_PATTERN"
+         },
+         "type": "L_10_X_10"
+        }
+       ],
+       "thumbnailSet": [
+        {
+         "thumbnail": [
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_85/1796076667866USPzB_JPEG/Eb16DawNLE_01.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT0.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_166/1796076668466msNCh_JPEG/Eb16DawNLE_02.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT57M7.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_120/1796076668573GjdgX_JPEG/Eb16DawNLE_03.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT1H54M15.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_294/1796076668652PHe4L_JPEG/Eb16DawNLE_04.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT2H51M22.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_171/1796076668734OstYD_JPEG/Eb16DawNLE_05.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT3H48M30.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_10/1796076669023Vv6YM_JPEG/Eb16DawNLE_06.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT4H45M37.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_115/1796076669122AIajf_JPEG/Eb16DawNLE_07.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT5H42M45.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_172/17960766692526cVGV_JPEG/Eb16DawNLE_08.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT6H39M52.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_81/1796076669412U2qIF_JPEG/Eb16DawNLE_09.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT7H37M0.000S"
+          },
+          {
+           "source": {
+            "value": "https://video-phinf.pstatic.net/20261201_99/1796076669522MGA1s_JPEG/Eb16DawNLE_10.jpg?type=s80",
+            "type": "URL"
+           },
+           "targetTime": "PT8H34M7.000S"
+          }
+         ],
+         "type": "SCENE",
+         "size": 10
+        }
+       ]
+      },
+      {
+       "tracking": [
+        {
+         "timeTable": "[3, 5, 8, 13, 21, 34, 60]",
+         "url": "https://apis.naver.com/mcollector/mcollector/qoe",
+         "event": "QUALITY",
+         "type": "QOE"
+        },
+        {
+         "url": "https://apis.naver.com/mcollector/mcollector/qoeError",
+         "event": "ERROR",
+         "type": "QOE"
+        },
+        {
+         "timeTable": "[0]",
+         "url": "https://apis.naver.com/rmcnmv/rmcnmv/PlayCount.json?v=1&key=V1281692c9082131c0da9bb9ead3d6b3a7a4a64e426894cfc0616c9313f5d61b1124bbb9ead3d6b3a7a4a&tid=TWd75GGQoso2wLPyvTzaC6&vid=4A8B0DFAD998E8EC3CC34CB271770CEF068C&cc=KR&sid=0&inout=in",
+         "param": {
+          "contentProvider": "NAVER"
+         },
+         "callbackData": "{\"cpn\":\"NAVER\",\"cpid\":\"NAVER\",\"tid\":\"TWd75GGQoso2wLPyvTzaC6\"}",
+         "event": "COUNT",
+         "type": "NORMAL"
+        },
+        {
+         "timeTable": "[0]",
+         "url": "https://apis.naver.com/videostat/videostat/PlayTime.json?v=1&tid=TWd75GGQoso2wLPyvTzaC6",
+         "param": {
+          "contentProvider": "NAVER"
+         },
+         "callbackData": "{\"cpn\":\"NAVER\",\"cpid\":\"NAVER\",\"tid\":\"TWd75GGQoso2wLPyvTzaC6\"}",
+         "event": "TIME",
+         "type": "NORMAL"
+        }
+       ],
+       "tid": "TWd75GGQoso2wLPyvTzaC6"
+      },
+      {}
+     ],
+     "schemeIdUri": "urn:naver:vod:information:2019",
+     "otherAttributes": {}
+    }
+   ],
+   "actuate": "ON_REQUEST",
+   "id": "4A8B0DFAD998E8EC3CC34CB271770CEF068C",
+   "duration": "PT9H31M14.883S",
+   "bitstreamSwitching": true,
+   "otherAttributes": {}
+  }
+ ],
+ "profiles": "urn:mpeg:dash:profile:full:2011,urn:mpeg:dash:profile:mp2t-main:2011,urn:mpeg:dash:profile:mp2t-simple:2011",
+ "type": "STATIC",
+ "mediaPresentationDuration": "PT9H31M14.883S",
+ "minBufferTime": "PT3.000S",
+ "otherAttributes": {
+  "videoId": "4A8B0DFAD998E8EC3CC34CB271770CEF068C",
+  "serverTime": "2026-12-03T04:10:01+0900",
+  "expireTime": "2026-12-04T08:43:46+0900"
+ }
+}
