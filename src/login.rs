@@ -72,7 +72,7 @@ fn handle(mut c: TcpStream, s: &Store, ctx: &eframe::egui::Context) -> std::io::
             return Ok(());
         }
         buf.extend_from_slice(&tmp[..n]);
-        if buf.len() > 16384 {
+        if buf.len() > 65536 {
             return Ok(());
         }
         if let Some(p) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -108,7 +108,7 @@ fn handle(mut c: TcpStream, s: &Store, ctx: &eframe::egui::Context) -> std::io::
         let body = &buf[head_end..(head_end + content_len).min(buf.len())];
         let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
         let (a, e) = (v["nid_aut"].as_str().unwrap_or(""), v["nid_ses"].as_str().unwrap_or(""));
-        if a.is_empty() || e.is_empty() || a.len() > 400 || e.len() > 400 {
+        if a.is_empty() || e.is_empty() || a.len() > 8192 || e.len() > 8192 {
             respond(&mut c, "400 Bad Request", "{\"ok\":false}", &origin);
             return Ok(());
         }
