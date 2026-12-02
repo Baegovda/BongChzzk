@@ -31,6 +31,15 @@ pub fn setup_fonts(ctx: &egui::Context) {
             fonts.families.entry(fam).or_default().insert(0, "malgun".into());
         }
     }
+    // Fallback fonts for symbols that Malgun lacks (checked after Malgun).
+    for (name, path) in [("segoeui", "C:\Windows\Fonts\segoeui.ttf"), ("seguisym", "C:\Windows\Fonts\seguisym.ttf")] {
+        if let Ok(b) = std::fs::read(path) {
+            fonts.font_data.insert(name.into(), Arc::new(egui::FontData::from_owned(b)));
+            for fam in [FontFamily::Proportional, FontFamily::Monospace] {
+                fonts.families.entry(fam).or_default().push(name.into());
+            }
+        }
+    }
     let bold_name = if bd.is_some() { "malgunbd" } else { "malgun" };
     if let Some(b) = bd {
         fonts.font_data.insert("malgunbd".into(), Arc::new(egui::FontData::from_owned(b)));
