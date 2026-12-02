@@ -11,12 +11,26 @@ mod notify;
 mod watcher;
 
 fn main() -> eframe::Result<()> {
+    // `--pos x,y` / `--size w,h`: open where the previous window was (deploy script passes them).
+    let args: Vec<String> = std::env::args().collect();
+    let pair = |name: &str| -> Option<(f32, f32)> {
+        let v = args.iter().position(|a| a == name).and_then(|i| args.get(i + 1))?;
+        let (a, b) = v.split_once(',')?;
+        Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
+    };
+    let mut vp = eframe::egui::ViewportBuilder::default()
+        .with_inner_size([1360.0, 800.0])
+        .with_min_inner_size([760.0, 480.0])
+        .with_title("BongChzzk");
+    if let Some((w, h)) = pair("--size") {
+        vp = vp.with_inner_size([w.max(760.0), h.max(480.0)]);
+    }
+    if let Some((x, y)) = pair("--pos") {
+        vp = vp.with_position([x, y]);
+    }
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Wgpu,
-        viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size([1360.0, 800.0])
-            .with_min_inner_size([760.0, 480.0])
-            .with_title("BongChzzk"),
+        viewport: vp,
         ..Default::default()
     };
     eframe::run_native(
