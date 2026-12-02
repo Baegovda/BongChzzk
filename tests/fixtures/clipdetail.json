@@ -1,0 +1,23 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "clipUID": "X5skc6ZB6U",
+  "videoId": "6BE2D5A0FD31F7EA081C94FEAD07D0938CB0",
+  "clipTitle": "이건뭐야ㅋㅋㅋ",
+  "thumbnailImageUrl": "https://video-phinf.pstatic.net/20260320_189/1773966567490b2Sgy_JPEG/uBTtItlqXX_03.jpg",
+  "categoryType": "GAME",
+  "clipCategory": "CrimsonDesert",
+  "duration": 60,
+  "adult": false,
+  "blindType": null,
+  "krOnlyViewing": false,
+  "vodStatus": "ABR_HLS",
+  "recId": "{\"seedClipUID\":\"X5skc6ZB6U\",\"fromType\":\"GLOBAL\",\"listType\":\"RECOMMEND\"}",
+  "createdDate": "2026-03-20 09:28:28",
+  "optionalProperty": {},
+  "commentActive": true,
+  "userAdultStatus": null,
+  "maker": false
+ }
+}

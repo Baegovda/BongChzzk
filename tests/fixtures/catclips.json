@@ -1,0 +1,64 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "size": 2,
+  "page": {
+   "next": {
+    "clipUID": "Jcj0ct3erd",
+    "readCount": 187052
+   },
+   "prev": null
+  },
+  "data": [
+   {
+    "clipUID": "fe1kCuhJl2",
+    "videoId": "49E125FB261E41A348509C1B80FB880D142A",
+    "clipTitle": "GEN Canyon - 월즈 PROVIEW #롤드컵",
+    "ownerChannelId": "9381e7d6816e6d915a44a13c0195b202",
+    "ownerChannel": {
+     "channelId": "9381e7d6816e6d915a44a13c0195b202",
+     "channelName": "LCK",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNjEwMDlfMTM2/MDAxNzkxNTU3NDcyMzQy.ylebS_HuYWBSy--IgxlBvTLY9CLO6hoiDsaZpVYoaAsg.TFpCCoOoogivNukw6rwBNoiyvwptRWaKuaYBdlY2wKsg.PNG/image.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false
+    },
+    "thumbnailImageUrl": "https://video-phinf.pstatic.net/20261108_183/17941199979934hIdz_JPEG/0bypoqyGfp_01.jpg",
+    "categoryType": "GAME",
+    "clipCategory": "League_of_Legends",
+    "duration": 50,
+    "adult": false,
+    "createdDate": "2026-11-08 15:42:19",
+    "recId": "{\"seedClipUID\":\"fe1kCuhJl2\",\"fromType\":\"CATEGORY\",\"listType\":\"CATEGORY\",\"orderType\":\"POPULAR\",\"filterType\":\"ALL\",\"categoryType\":\"GAME\",\"clipCategory\":\"League_of_Legends\"}",
+    "readCount": 219149,
+    "blindType": null,
+    "privateUserBlock": false
+   },
+   {
+    "clipUID": "Jcj0ct3erd",
+    "videoId": "29B96E28431190AEBD23DD3C2000C452B2FE",
+    "clipTitle": "펜타는 퍼펙트도 춤 추게 한다",
+    "ownerChannelId": "9381e7d6816e6d915a44a13c0195b202",
+    "ownerChannel": {
+     "channelId": "9381e7d6816e6d915a44a13c0195b202",
+     "channelName": "LCK",
+     "channelImageUrl": "https://nng-phinf.pstatic.net/MjAyNjEwMDlfMTM2/MDAxNzkxNTU3NDcyMzQy.ylebS_HuYWBSy--IgxlBvTLY9CLO6hoiDsaZpVYoaAsg.TFpCCoOoogivNukw6rwBNoiyvwptRWaKuaYBdlY2wKsg.PNG/image.png",
+     "verifiedMark": true,
+     "verifiedMarkType": "PARTNER",
+     "officialChannel": false
+    },
+    "thumbnailImageUrl": "https://nng-phinf.pstatic.net/MjAyNTA1MDdfMjEy/MDAxNzQ2NjIxODQ5NDY1.tR9ajDVNMjQQ-CvEFmyeFoaN6T06-A7msrWiEGWxVyEg.Fs1OjSk4iZV0cx5rDgyXEjpy01HvLFzin7U51NhRHPwg.JPEG/14_%ED%8E%9C%ED%83%80%EB%8A%94_%ED%8D%BC%ED%8E%99%ED%8A%B8%EB%8F%84_%EC%B6%A4_%EC%B6%94%EA%B2%8C_%ED%95%9C%EB%8B%A4.jpg",
+    "categoryType": "GAME",
+    "clipCategory": "League_of_Legends",
+    "duration": 66,
+    "adult": false,
+    "createdDate": "2025-05-07 21:44:11",
+    "recId": "{\"seedClipUID\":\"Jcj0ct3erd\",\"fromType\":\"CATEGORY\",\"listType\":\"CATEGORY\",\"orderType\":\"POPULAR\",\"filterType\":\"ALL\",\"categoryType\":\"GAME\",\"clipCategory\":\"League_of_Legends\"}",
+    "readCount": 187052,
+    "blindType": null,
+    "privateUserBlock": false
+   }
+  ]
+ }
+}

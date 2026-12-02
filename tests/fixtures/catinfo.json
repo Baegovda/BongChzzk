@@ -1,0 +1,29 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "categoryType": "GAME",
+  "categoryId": "League_of_Legends",
+  "categoryValue": "리그 오브 레전드",
+  "posterImageUrl": "https://nng-phinf.pstatic.net/MjAyNjExMDZfMjA2/MDAxNzkzOTQxNjMzMTMz.1fc-ae2RkPs2EOPuGVeevA49u8Y0dsUOeMW_8KsO9kcg.bv1X9kUqmAF-yx562XsJffKAcNDQh7eVHXxrX1HPOc8g.JPEG/IMG_6183.jpg",
+  "openLiveCount": 110,
+  "concurrentUserCount": 2653,
+  "tags": [
+   "라이엇 게임즈",
+   "리그오브레전드",
+   "e스포츠",
+   "전략",
+   "AOS",
+   "MOBA"
+  ],
+  "existLounge": true,
+  "following": false,
+  "newCategory": false,
+  "dropsCampaignList": [
+   {
+    "campaignNo": 2097,
+    "title": "2026 치지직컵 드롭스 (공식 채널)"
+   }
+  ]
+ }
+}

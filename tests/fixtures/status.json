@@ -1,0 +1,68 @@
+{
+ "code": 200,
+ "message": null,
+ "content": {
+  "liveTitle": "삐에로는 우릴 보고 웃지 ",
+  "status": "OPEN",
+  "concurrentUserCount": 8120,
+  "cvExposure": true,
+  "accumulateCount": 0,
+  "paidPromotion": false,
+  "adult": false,
+  "krOnlyViewing": false,
+  "openDate": "2026-12-02 20:24:51",
+  "closeDate": null,
+  "clipActive": true,
+  "chatChannelId": "N2u1Oa",
+  "tags": [
+   "신작",
+   "스팀",
+   "game"
+  ],
+  "categoryType": "GAME",
+  "liveCategory": "DEAD_BY_DAYLIGHT",
+  "liveCategoryValue": "데드 바이 데이라이트",
+  "livePollingStatusJson": "{\"status\": \"STARTED\", \"isPublishing\": true, \"playableStatus\": \"PLAYABLE\", \"trafficThrottling\": -1, \"callPeriodMilliSecond\": 10000}",
+  "faultStatus": null,
+  "liveConnecting": false,
+  "skipPreRollAd": false,
+  "userAdultStatus": "NOT_LOGIN_USER",
+  "abroadCountry": false,
+  "blindType": null,
+  "playerRecommendContent": {
+   "categoryLives": [],
+   "channelLatestVideos": []
+  },
+  "chatActive": true,
+  "chatAvailableGroup": "FOLLOWER",
+  "chatAvailableCondition": "REAL_NAME",
+  "minFollowerMinute": 1440,
+  "allowSubscriberInFollowerMode": true,
+  "chatSlowModeSec": 0,
+  "chatEmojiMode": false,
+  "chatDonationRankingExposure": true,
+  "dropsCampaignNo": null,
+  "liveTokenList": [
+   "sRoBrljT5bno+xYLBN3Bm5/i/40Wq1KzH0X2qZAaQixgC6AUKMz1VMyf6TKEpLI3q6eSVy06rLQxtK/NX4qfrFfekpY8x37K4b5jVULbARkWvAsqx4t+2aBiqFBjuugotbs5xEVgEdKJn3RUHYmDPSWy31LGaiAKOM8RCnbS6s8+GhlVfpmaMSkLuAxLuYXCVkmHxJyCCN/VSK8LuBql3J3HNptUJPXKXe7XeXlddneXfSgbXU75EQVTEN8cwm0f"
+  ],
+  "watchPartyNo": null,
+  "watchPartyTag": null,
+  "watchPartyType": null,
+  "adParameter": {
+   "tag": "none"
+  },
+  "timeMachineActive": true,
+  "channelId": "7ce8032370ac5121dcabce7bad375ced",
+  "lastAdultReleaseDate": null,
+  "lastKrOnlyViewingReleaseDate": null,
+  "lastTvAppAllowedDate": null,
+  "tvAppViewingPolicyType": "ALLOWED",
+  "logPowerActive": true,
+  "logPowerRankingExposure": true,
+  "donationCampaignId": null,
+  "donationBoardNo": null,
+  "sportsMatch": null,
+  "streamerShopCatalogTagActive": false,
+  "membershipBenefitType": "NONE"
+ }
+}
