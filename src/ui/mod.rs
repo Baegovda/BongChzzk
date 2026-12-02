@@ -1,6 +1,8 @@
 //! egui screens (lead). Network work runs in threads and reports through `Msg`.
 use crate::api::{self, Category, FollowingItem, LiveSummary};
-use crate::chat::{ChatClient, ChatEvent};
+use crate::chat::{ChatAuth, ChatClient, ChatEvent};
+use crate::login;
+use std::sync::atomic::Ordering;
 use crate::player::{Player, PlayerState};
 use eframe::egui::{self, Color32, RichText};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -20,6 +22,7 @@ enum Msg {
     Recommended(Result<Vec<LiveSummary>, String>),
     Categories(Result<Vec<Category>, String>),
     CategoryLives(Result<Vec<LiveSummary>, String>),
+    User(Result<api::UserStatus, String>),
     Playback { channel_id: String, res: Result<(String, String), String> },
 }
 
@@ -53,6 +56,7 @@ struct Watch {
     lines: Vec<ChatLine>,
     input: String,
     status_line: String,
+    chat_err: String,
 }
 
 pub struct App {
@@ -71,6 +75,9 @@ pub struct App {
     chat_open: bool,
     chat_width: f32,
     chat_font: f32,
+    login: Arc<login::Store>,
+    login_gen: u64,
+    user: Option<String>,
 }
 
 fn setup_fonts(ctx: &egui::Context) {
@@ -116,7 +123,11 @@ impl App {
             chat_open: true,
             chat_width: 340.0,
             chat_font: 14.0,
+            login: login::start(cc.egui_ctx.clone()),
+            login_gen: 0,
+            user: None,
         };
+        app.apply_login(&cc.egui_ctx, false);
         app.load_tab(&cc.egui_ctx);
         let a: Vec<String> = std::env::args().collect();
         if let Some(i) = a.iter().position(|x| x == "--watch") {
@@ -125,6 +136,28 @@ impl App {
             }
         }
         app
+    }
+
+    fn auth(&self) -> Option<ChatAuth> {
+        self.login.cookies.lock().unwrap().as_ref().map(|c| ChatAuth { nid_aut: c.nid_aut.clone(), nid_ses: c.nid_ses.clone() })
+    }
+
+    /// Pick up new login cookies (from BongExtend or login.json).
+    fn apply_login(&mut self, ctx: &egui::Context, reload: bool) {
+        let g = self.login.generation.load(Ordering::SeqCst);
+        if g == self.login_gen {
+            return;
+        }
+        self.login_gen = g;
+        let c = self.login.cookies.lock().unwrap().clone();
+        let Some(c) = c else { return };
+        self.client = Arc::new(api::Client::with_nid(&c.nid_aut, &c.nid_ses));
+        self.spawn(ctx, |cl, tx| {
+            let _ = tx.send(Msg::User(cl.user_status().map_err(|e| e.to_string())));
+        });
+        if reload && self.watch.is_none() {
+            self.load_tab(ctx);
+        }
     }
 
     fn spawn<F: FnOnce(Arc<api::Client>, Sender<Msg>) + Send + 'static>(&self, ctx: &egui::Context, f: F) {
@@ -211,6 +244,7 @@ impl App {
             lines: vec![],
             input: String::new(),
             status_line: "불러오는 중…".into(),
+            chat_err: String::new(),
         });
         let id = channel_id.to_string();
         self.spawn(ctx, move |c, tx| {
@@ -232,21 +266,29 @@ impl App {
     }
 
     fn pump(&mut self, ctx: &egui::Context) {
+        self.apply_login(ctx, true);
         while let Ok(m) = self.rx.try_recv() {
             match m {
+                Msg::User(r) => match r {
+                    Ok(u) if u.logged_in => self.user = Some(u.nickname.unwrap_or_else(|| "로그인됨".into())),
+                    _ => {
+                        self.user = None;
+                    }
+                },
                 Msg::Following(r) => self.following = Load::from(r),
                 Msg::Main(r) => self.main = Load::from(r),
                 Msg::Recommended(r) => self.recommended = Load::from(r),
                 Msg::Categories(r) => self.categories = Load::from(r),
                 Msg::CategoryLives(r) => self.cat_lives = Load::from(r),
                 Msg::Playback { channel_id, res } => {
+                    let auth = self.auth();
                     if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
                         match res {
                             Ok((url, chat_id)) => {
                                 w.player.play_hls(url);
                                 w.status_line.clear();
                                 if !chat_id.is_empty() {
-                                    let c = ChatClient::connect(chat_id, None);
+                                    let c = ChatClient::connect(chat_id, auth.clone());
                                     w.chat_rx = Some(c.events());
                                     w.chat = Some(c);
                                 }
@@ -341,6 +383,10 @@ impl App {
                     self.load_tab(ui.ctx());
                 }
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match &self.user {
+                Some(n) => ui.label(RichText::new(format!("👤 {n}")).color(Color32::LIGHT_GREEN)),
+                None => ui.label(RichText::new("👤 로그인 안 됨").weak()),
+            });
             if ui.button("⟳ 새로고침").clicked() {
                 if self.tab == Tab::Categories {
                     self.cat_open = None;
@@ -497,6 +543,7 @@ impl App {
         });
         if self.chat_open {
             let chat_font = self.chat_font;
+            let logged = self.user.is_some();
             let resp = egui::Panel::right("chat")
                 .resizable(true)
                 .default_size(self.chat_width)
@@ -514,18 +561,22 @@ impl App {
                         }
                     });
                     ui.horizontal(|ui| {
-                        let r = ui.add(egui::TextEdit::singleline(&mut w.input).desired_width(ui.available_width() - 56.0).hint_text("채팅 입력 (로그인 필요)"));
+                        let r = ui.add(egui::TextEdit::singleline(&mut w.input).desired_width(ui.available_width() - 56.0).hint_text(if logged { "채팅 입력" } else { "채팅 입력 (로그인 필요)" }));
                         let send = ui.button("보내기").clicked() || (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
                         if send && !w.input.trim().is_empty() {
                             if let Some(c) = &w.chat {
-                                if let Err(e) = c.send(w.input.trim()) {
-                                    w.status_line = format!("채팅 보내기 실패: {e}");
-                                }
+                                w.chat_err = match c.send(w.input.trim()) {
+                                    Ok(()) => String::new(),
+                                    Err(e) => format!("채팅 보내기 실패: {e}"),
+                                };
                             }
                             w.input.clear();
                             r.request_focus();
                         }
                     });
+                    if !w.chat_err.is_empty() {
+                        ui.label(RichText::new(&w.chat_err).small().color(Color32::LIGHT_RED));
+                    }
                 });
             self.chat_width = resp.response.rect.width();
         }
