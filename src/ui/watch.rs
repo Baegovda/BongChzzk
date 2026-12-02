@@ -1,6 +1,7 @@
 //! Watch page: big player with overlay controls, info under the video, chat on the right.
 use super::theme::*;
-use super::{Act, App};
+use super::{Act, App, Screen, Tab};
+use crate::api::{Clip, Video};
 use crate::features::buffer_recovery as br;
 use crate::player::PlayerState;
 use eframe::egui::{self, Align, Align2, Color32, Layout, Pos2, Rect, Sense, Vec2};
@@ -37,9 +38,11 @@ impl App {
         let Some(w) = self.watch.as_mut() else { return };
         let mut restart = false;
         let mut toggle_fs = false;
+        let mut acts: Vec<Act> = Vec::new();
+        let recs = &self.recs;
         egui::CentralPanel::default().frame(egui::Frame::new().fill(if fs { Color32::BLACK } else { BG })).show(ui_root, |ui| {
             let avail = ui.available_size();
-            let ph = if fs { avail.y } else { (avail.x * 9.0 / 16.0).min((avail.y - 130.0).max(260.0)) };
+            let ph = if fs { avail.y } else { (avail.x * 9.0 / 16.0).min((avail.y - 260.0).max(260.0)) };
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .scroll_bar_visibility(if fs { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded })
@@ -129,7 +132,12 @@ impl App {
                         ui.painter().rect_filled(Rect::from_min_size(rect.left_top() + Vec2::new(12.0, y), Vec2::new(wd, 26.0)), 13.0, with_alpha(Color32::BLACK, 150));
                         ui.painter().text(rect.left_top() + Vec2::new(20.0, y + 13.0), Align2::LEFT_CENTER, t, norm(14.0), c);
                     }
-                    let msg = if !w.status_line.is_empty() {
+                    if w.offline {
+                        offline_screen(ui, rect, &w.name, recs, &mut acts);
+                    }
+                    let msg = if w.offline {
+                        None
+                    } else if !w.status_line.is_empty() {
                         Some(w.status_line.clone())
                     } else {
                         match &st.state {
@@ -276,50 +284,104 @@ impl App {
                     if fs {
                         return;
                     }
-                    // ---- info under the video ----
-                    let (ir, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 126.0), Sense::hover());
+                    // ---- info row under the video ----
+                    let (ir, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), if w.title.is_empty() && w.category.is_empty() { 92.0 } else { 148.0 }), Sense::hover());
                     let x = ir.left() + 24.0;
-                    avatar(ui, Pos2::new(x + 30.0, ir.top() + 46.0), 60.0, w.avatar.as_deref(), &w.name);
-                    let tx = x + 76.0;
-                    let right_w = if w.vod { 0.0 } else { 150.0 };
+                    avatar(ui, Pos2::new(x + 24.0, ir.top() + 36.0), 48.0, w.avatar.as_deref(), &w.name);
+                    let tx = x + 62.0;
+                    let right_w = if w.vod { 0.0 } else { 170.0 };
                     let tw = ir.right() - tx - 24.0 - right_w;
-                    fit_text(ui, Pos2::new(tx, ir.top() + 18.0), &w.title, bold(20.0), TEXT, tw);
-                    let nr = fit_text(ui, Pos2::new(tx, ir.top() + 50.0), &w.name, bold(14.5), TEXT, tw.min(260.0));
+                    let name = if w.name.is_empty() { "채널" } else { w.name.as_str() };
+                    fit_text(ui, Pos2::new(tx, ir.top() + 20.0), name, bold(15.0), TEXT, tw.min(320.0));
                     if w.followers > 0 {
-                        fit_text(ui, Pos2::new(nr.right() + 12.0, ir.top() + 52.0), &format!("팔로워 {}명", fmt_num(w.followers)), norm(13.0), SUB, 200.0);
-                    }
-                    let mut px = tx;
-                    let py = ir.top() + 82.0;
-                    if !w.category.is_empty() {
-                        px += pill(ui, Pos2::new(px, py), &w.category, 12.0, GREEN, with_alpha(GREEN, 28), true) + 6.0;
-                    }
-                    for t in w.tags.iter().take(5) {
-                        let wd = text_width(ui, t, norm(12.0)) + 12.0;
-                        if px + wd > tx + tw {
-                            break;
-                        }
-                        px += pill(ui, Pos2::new(px, py), t, 12.0, SUB, FIELD, false) + 6.0;
+                        fit_text(ui, Pos2::new(tx, ir.top() + 42.0), &format!("팔로워 {}명", fmt_num(w.followers)), norm(12.0), SUB, 220.0);
                     }
                     if !w.vod {
                         let rr = ir.right() - 24.0;
-                        let vt = format!("{}명 시청 중", fmt_num(w.viewers));
-                        ui.painter().text(Pos2::new(rr, ir.top() + 26.0), Align2::RIGHT_CENTER, &vt, bold(15.0), TEXT);
-                        let tw2 = text_width(ui, &vt, bold(15.0));
-                        ui.painter().circle_filled(Pos2::new(rr - tw2 - 12.0, ir.top() + 26.0), 4.5, RED);
-                        if !self.chat_open {
-                            let cr = Rect::from_min_size(Pos2::new(rr - 96.0, ir.top() + 54.0), Vec2::new(96.0, 30.0));
-                            if chip_btn(ui, cr, "채팅 펴기", Color32::BLACK, GREEN, 13.0, true).clicked() {
+                        if w.offline {
+                            ui.painter().text(Pos2::new(rr, ir.top() + 28.0), Align2::RIGHT_CENTER, "방송 종료", bold(13.0), DIM);
+                        } else {
+                            let vt = format!("{}명 시청 중", fmt_num(w.viewers));
+                            ui.painter().text(Pos2::new(rr, ir.top() + 28.0), Align2::RIGHT_CENTER, &vt, bold(13.0), TEXT);
+                            let tw2 = text_width(ui, &vt, bold(13.0));
+                            ui.painter().circle_filled(Pos2::new(rr - tw2 - 10.0, ir.top() + 28.0), 3.5, RED);
+                        }
+                        if !self.chat_open && !w.offline {
+                            let cr = Rect::from_min_size(Pos2::new(rr - 86.0, ir.top() + 46.0), Vec2::new(86.0, 28.0));
+                            if chip_btn(ui, cr, "채팅 펴기", Color32::BLACK, GREEN, 12.5, true).clicked() {
                                 self.chat_open = true;
                             }
                         }
                         if st.hw_active {
-                            pill(ui, Pos2::new(rr - 40.0, ir.top() + 92.0), "GPU", 11.0, GREEN, with_alpha(GREEN, 28), true);
+                            pill(ui, Pos2::new(rr - 36.0, ir.top() + 82.0), "GPU", 11.0, GREEN, with_alpha(GREEN, 28), true);
                         }
+                    }
+                    let title_w = ir.right() - x - 24.0;
+                    if !w.title.is_empty() {
+                        fit_text(ui, Pos2::new(x, ir.top() + 88.0), &w.title, bold(17.0), TEXT, title_w);
+                    }
+                    let mut px = x;
+                    let py = ir.top() + 118.0;
+                    if !w.category.is_empty() {
+                        px += pill(ui, Pos2::new(px, py), &w.category, 12.0, GREEN, with_alpha(GREEN, 28), true) + 6.0;
+                    }
+                    for t in w.tags.iter().take(6) {
+                        let wd = text_width(ui, t, norm(12.0)) + 12.0;
+                        if px + wd > x + title_w {
+                            break;
+                        }
+                        px += pill(ui, Pos2::new(px, py), t, 12.0, SUB, FIELD, false) + 6.0;
                     }
                     let (lr, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), Sense::hover());
                     ui.painter().rect_filled(lr, 0.0, LINE);
+                    // ---- 이 채널의 클립 ----
+                    if !w.vod {
+                        let (hr, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 52.0), Sense::hover());
+                        ui.painter().text(Pos2::new(hr.left() + 24.0, hr.bottom() - 18.0), Align2::LEFT_CENTER, "이 채널의 클립", bold(16.0), TEXT);
+                        match &w.clips {
+                            super::Load::Done(v) if !v.is_empty() => {
+                                let cw = 208.0;
+                                let ch = cw * 9.0 / 16.0 + 54.0;
+                                let (row, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ch + 8.0), Sense::hover());
+                                ui.scope_builder(egui::UiBuilder::new().max_rect(row), |ui| {
+                                    egui::ScrollArea::horizontal().id_salt("clips_row").auto_shrink([false, false]).show(ui, |ui| {
+                                        let total = 24.0 + v.len() as f32 * (cw + 12.0) + 12.0;
+                                        let (r, _) = ui.allocate_exact_size(Vec2::new(total, ch), Sense::hover());
+                                        for (i, c) in v.iter().enumerate() {
+                                            let cr = Rect::from_min_size(Pos2::new(r.left() + 24.0 + i as f32 * (cw + 12.0), r.top()), Vec2::new(cw, ch));
+                                            if !ui.is_rect_visible(cr) {
+                                                continue;
+                                            }
+                                            if clip_card(ui, cr, c, i).clicked() {
+                                                acts.push(Act::Nav(Screen::Vod {
+                                                    key: format!("clip:{}", c.clip_uid),
+                                                    title: c.clip_title.clone(),
+                                                    name: c.owner_channel.as_ref().map(|o| o.channel_name.clone()).unwrap_or_else(|| w.name.clone()),
+                                                    avatar: c.owner_channel.as_ref().and_then(|o| o.channel_image_url.clone()).or_else(|| w.avatar.clone()).unwrap_or_default(),
+                                                    clip: true,
+                                                }));
+                                            }
+                                        }
+                                    });
+                                });
+                            }
+                            other => {
+                                let t = match other {
+                                    super::Load::Done(_) => "아직 클립이 없어요",
+                                    super::Load::Failed(_) => "클립을 불러오지 못했어요",
+                                    _ => "불러오는 중…",
+                                };
+                                let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 40.0), Sense::hover());
+                                ui.painter().text(Pos2::new(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, t, norm(13.0), DIM);
+                            }
+                        }
+                        ui.add_space(24.0);
+                    }
                 });
         });
+        for a in acts {
+            self.push(a);
+        }
         if self.mark_dirty_flag {
             self.mark_dirty_flag = false;
             self.mark_dirty();
@@ -330,5 +392,75 @@ impl App {
         if restart {
             self.push(Act::RestartWatch);
         }
+    }
+}
+
+fn clip_card(ui: &mut egui::Ui, rect: Rect, c: &Clip, i: usize) -> egui::Response {
+    let r = ui.interact(rect, ui.scope_id().with(("clipcard", i, &c.clip_uid)), Sense::click());
+    let th = Rect::from_min_size(rect.min, Vec2::new(rect.width(), rect.width() * 9.0 / 16.0));
+    thumb(ui, th, c.thumbnail_image_url.as_deref(), 10.0);
+    if r.hovered() {
+        ui.painter().rect_filled(th, 10.0, with_alpha(Color32::WHITE, 24));
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    if c.duration > 0 {
+        let d = fmt_dur(c.duration);
+        let wd = text_width(ui, &d, norm(11.0)) + 12.0;
+        pill(ui, th.right_bottom() + Vec2::new(-wd - 6.0, -22.0), &d, 11.0, Color32::WHITE, with_alpha(Color32::BLACK, 170), false);
+    }
+    let y = th.bottom() + 8.0;
+    wrap_text(ui, Pos2::new(rect.left(), y), &c.clip_title, bold(13.0), TEXT, rect.width(), 1);
+    fit_text(ui, Pos2::new(rect.left(), y + 20.0), &format!("조회수 {}회", fmt_num(c.read_count)), norm(11.5), DIM, rect.width());
+    r
+}
+
+/// Offline / ended channel: dark overlay with a short message, recommended videos and two buttons.
+fn offline_screen(ui: &mut egui::Ui, rect: Rect, name: &str, recs: &[Video], acts: &mut Vec<Act>) {
+    ui.painter().rect_filled(rect, 0.0, Color32::from_rgb(6, 7, 8));
+    let n = if rect.height() < 430.0 { 0 } else { recs.len().min(3) };
+    let cw = ((rect.width() - 80.0 - 32.0) / 3.0).clamp(120.0, 250.0);
+    let ch = cw * 9.0 / 16.0 + 50.0;
+    let block = 34.0 + if n > 0 { 36.0 + 22.0 + ch } else { 0.0 } + 40.0 + 34.0;
+    let mut y = (rect.center().y - block / 2.0).max(rect.top() + 12.0);
+    ui.painter().text(Pos2::new(rect.center().x, y + 16.0), Align2::CENTER_CENTER, "다음 라이브를 기대해주세요!", bold(22.0), TEXT);
+    y += 34.0 + 36.0;
+    if n > 0 {
+        let total = n as f32 * cw + (n as f32 - 1.0) * 16.0;
+        let x0 = rect.center().x - total / 2.0;
+        let label = if name.is_empty() { "이런 영상은 어때요".to_string() } else { format!("{name} 더 보고 싶다면") };
+        ui.painter().text(Pos2::new(x0, y + 8.0), Align2::LEFT_CENTER, label, bold(12.5), GREEN);
+        y += 22.0;
+        for (i, v) in recs.iter().take(n).enumerate() {
+            let cr = Rect::from_min_size(Pos2::new(x0 + i as f32 * (cw + 16.0), y), Vec2::new(cw, ch));
+            let resp = ui.interact(cr, ui.scope_id().with(("offrec", i)), Sense::click());
+            let th = Rect::from_min_size(cr.min, Vec2::new(cw, cw * 9.0 / 16.0));
+            thumb(ui, th, v.thumbnail_image_url.as_deref(), 10.0);
+            if resp.hovered() {
+                ui.painter().rect_filled(th, 10.0, with_alpha(Color32::WHITE, 24));
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            let vn = v.channel.as_ref().map(|c| c.channel_name.clone()).unwrap_or_default();
+            wrap_text(ui, Pos2::new(cr.left(), th.bottom() + 6.0), &v.video_title, bold(12.5), TEXT, cw, 1);
+            fit_text(ui, Pos2::new(cr.left(), th.bottom() + 24.0), &vn, norm(11.5), SUB, cw);
+            if resp.clicked() {
+                acts.push(Act::Nav(Screen::Vod {
+                    key: format!("vod:{}", v.video_no),
+                    title: v.video_title.clone(),
+                    name: vn,
+                    avatar: v.channel.as_ref().and_then(|c| c.channel_image_url.clone()).unwrap_or_default(),
+                    clip: false,
+                }));
+            }
+        }
+        y += ch + 36.0;
+    }
+    let bw = 130.0;
+    let b1 = Rect::from_min_size(Pos2::new(rect.center().x - bw - 8.0, y), Vec2::new(bw, 34.0));
+    let b2 = Rect::from_min_size(Pos2::new(rect.center().x + 8.0, y), Vec2::new(bw + 30.0, 34.0));
+    if chip_btn(ui, b1, "홈으로", TEXT, FIELD, 13.0, true).clicked() {
+        acts.push(Act::Nav(Screen::Tab(Tab::Recommended)));
+    }
+    if chip_btn(ui, b2, "다른 방송 추천 보기", TEXT, FIELD, 13.0, true).clicked() {
+        acts.push(Act::Nav(Screen::Tab(Tab::Main)));
     }
 }

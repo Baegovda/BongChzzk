@@ -7,7 +7,7 @@ impl App {
     pub(super) fn header(&mut self, ui: &mut egui::Ui) {
         let watching = self.watch.is_some();
         egui::Panel::top("header")
-            .exact_size(58.0)
+            .exact_size(52.0)
             .show_separator_line(false)
             .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(14, 0)))
             .show(ui, |ui| {
@@ -32,7 +32,7 @@ impl App {
                 // wordmark
                 let logo = Rect::from_min_size(Pos2::new(x, cy - 16.0), Vec2::new(112.0, 32.0));
                 let lr = ui.interact(logo, ui.scope_id().with("logo"), Sense::click());
-                ui.painter().text(logo.left_center(), Align2::LEFT_CENTER, "CHZZK", bold(24.0), GREEN);
+                ui.painter().text(logo.left_center(), Align2::LEFT_CENTER, "CHZZK", bold(22.0), GREEN);
                 if lr.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                 }
@@ -75,23 +75,23 @@ impl App {
 
                 // search box
                 let avail = (rx - x).max(120.0);
-                let w = avail.min(520.0);
+                let w = avail.min(560.0);
                 let cx = (x + rx) / 2.0;
-                let sr = Rect::from_center_size(Pos2::new(cx.max(x + w / 2.0), cy), Vec2::new(w, 38.0));
-                ui.painter().rect_filled(sr, 19.0, FIELD);
+                let sr = Rect::from_center_size(Pos2::new(cx.max(x + w / 2.0), cy), Vec2::new(w, 36.0));
+                ui.painter().rect_filled(sr, 18.0, FIELD);
                 draw_icon(ui, Icon::Search, Pos2::new(sr.right() - 22.0, cy), 8.0, SUB);
                 let te = egui::TextEdit::singleline(&mut self.search_text)
                     .frame(egui::Frame::NONE)
-                    .hint_text(egui::RichText::new("방송 검색").color(DIM))
+                    .hint_text(egui::RichText::new("채널, 라이브 검색").color(DIM))
                     .margin(egui::Margin::symmetric(18, 10))
                     .vertical_align(egui::Align::Center)
                     .text_color(TEXT)
                     .desired_width(sr.width() - 48.0);
                 let resp = ui.put(Rect::from_min_size(sr.min, Vec2::new(sr.width() - 44.0, sr.height())), te);
                 if resp.has_focus() {
-                    ui.painter().rect_stroke(sr, 19.0, egui::Stroke::new(1.5, GREEN), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(sr, 18.0, egui::Stroke::new(1.5, GREEN), egui::StrokeKind::Inside);
                 }
-                let sbtn = Rect::from_min_size(Pos2::new(sr.right() - 44.0, sr.top()), Vec2::new(44.0, 38.0));
+                let sbtn = Rect::from_min_size(Pos2::new(sr.right() - 44.0, sr.top()), Vec2::new(44.0, 36.0));
                 let go = ui.interact(sbtn, ui.scope_id().with("searchgo"), Sense::click()).clicked();
                 if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || go {
                     let q = self.search_text.trim().to_string();
