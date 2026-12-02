@@ -1,7 +1,11 @@
 //! egui screens (lead). Network work runs in threads and reports through `Msg`.
 use crate::api::{self, Category, FollowingItem, LiveSummary};
 use crate::chat::{ChatAuth, ChatClient, ChatEvent};
+use crate::features::{self, logs, settings::Settings};
 use crate::login;
+use crate::tray::{Tray, TrayEvent};
+use crate::watcher::{LiveStarted, Watcher};
+use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use crate::player::{Player, PlayerState};
 use eframe::egui::{self, Color32, RichText};
@@ -23,6 +27,8 @@ enum Msg {
     Categories(Result<Vec<Category>, String>),
     CategoryLives(Result<Vec<LiveSummary>, String>),
     User(Result<api::UserStatus, String>),
+    Viewers { channel_id: String, count: i64 },
+    Log { amount: u64, entries: Vec<logs::LogEntry> },
     Playback { channel_id: String, res: Result<(String, String), String> },
 }
 
@@ -57,6 +63,8 @@ struct Watch {
     input: String,
     status_line: String,
     chat_err: String,
+    quality_applied: bool,
+    started: std::time::Instant,
 }
 
 pub struct App {
@@ -78,6 +86,19 @@ pub struct App {
     login: Arc<login::Store>,
     login_gen: u64,
     user: Option<String>,
+    settings: Settings,
+    settings_dirty: Option<std::time::Instant>,
+    tray: Option<Tray>,
+    tray_rx: Receiver<TrayEvent>,
+    watcher: Watcher,
+    live_rx: Receiver<LiveStarted>,
+    interest_ids: Arc<Mutex<Vec<String>>>,
+    toast_rx: Receiver<String>,
+    quitting: bool,
+    last_viewer_poll: std::time::Instant,
+    log_target: Arc<Mutex<Option<(String, String)>>>,
+    log_auto: Arc<std::sync::atomic::AtomicBool>,
+    log_amount: Option<u64>,
 }
 
 fn setup_fonts(ctx: &egui::Context) {
@@ -107,6 +128,17 @@ impl App {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
         let (tx, rx) = channel();
+        let settings = features::settings::load();
+        let interest_ids = Arc::new(Mutex::new(settings.interest.iter().map(|i| i.channel_id.clone()).collect::<Vec<_>>()));
+        let client0 = Arc::new(api::Client::new(None));
+        let (tray, tray_rx) = Tray::start(cc.egui_ctx.clone());
+        let (watcher, live_rx) = Watcher::start(client0, interest_ids.clone(), cc.egui_ctx.clone());
+        let (toast_tx, toast_rx) = channel();
+        crate::notify::set_click_sender(toast_tx);
+        let log_target: Arc<Mutex<Option<(String, String)>>> = Arc::new(Mutex::new(None));
+        let log_auto = Arc::new(std::sync::atomic::AtomicBool::new(settings.auto_log_power));
+        let login0 = login::start(cc.egui_ctx.clone());
+        start_log_worker(login0.clone(), log_target.clone(), log_auto.clone(), settings.log_history.clone(), tx.clone(), cc.egui_ctx.clone());
         let mut app = App {
             tx,
             rx,
@@ -119,13 +151,26 @@ impl App {
             cat_lives: Load::None,
             cat_open: None,
             watch: None,
-            hw_accel: true,
+            hw_accel: settings.hw_accel,
             chat_open: true,
-            chat_width: 340.0,
-            chat_font: 14.0,
-            login: login::start(cc.egui_ctx.clone()),
+            chat_width: settings.chat_panel_width,
+            chat_font: if settings.chat_font_size == 0 { 14.0 } else { settings.chat_font_size as f32 },
+            login: login0,
             login_gen: 0,
             user: None,
+            settings,
+            settings_dirty: None,
+            tray: Some(tray),
+            tray_rx,
+            watcher,
+            live_rx,
+            interest_ids,
+            toast_rx,
+            quitting: false,
+            last_viewer_poll: std::time::Instant::now(),
+            log_target,
+            log_auto,
+            log_amount: None,
         };
         app.apply_login(&cc.egui_ctx, false);
         app.load_tab(&cc.egui_ctx);
@@ -152,6 +197,7 @@ impl App {
         let c = self.login.cookies.lock().unwrap().clone();
         let Some(c) = c else { return };
         self.client = Arc::new(api::Client::with_nid(&c.nid_aut, &c.nid_ses));
+        self.watcher.set_client(self.client.clone());
         self.spawn(ctx, |cl, tx| {
             let _ = tx.send(Msg::User(cl.user_status().map_err(|e| e.to_string())));
         });
@@ -232,6 +278,8 @@ impl App {
                 c.close();
             }
         }
+        *self.log_target.lock().unwrap() = Some((channel_id.to_string(), name.to_string()));
+        self.log_amount = None;
         let player = Player::new(self.hw_accel);
         self.watch = Some(Watch {
             channel_id: channel_id.into(),
@@ -245,6 +293,8 @@ impl App {
             input: String::new(),
             status_line: "불러오는 중…".into(),
             chat_err: String::new(),
+            quality_applied: false,
+            started: std::time::Instant::now(),
         });
         let id = channel_id.to_string();
         self.spawn(ctx, move |c, tx| {
@@ -257,6 +307,7 @@ impl App {
     }
 
     fn stop_watch(&mut self) {
+        *self.log_target.lock().unwrap() = None;
         if let Some(w) = self.watch.take() {
             w.player.stop();
             if let Some(c) = &w.chat {
@@ -275,6 +326,18 @@ impl App {
                         self.user = None;
                     }
                 },
+                Msg::Viewers { channel_id, count } => {
+                    if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
+                        w.viewers = count;
+                    }
+                }
+                Msg::Log { amount, entries } => {
+                    self.log_amount = Some(amount);
+                    if entries != self.settings.log_history {
+                        self.settings.log_history = entries;
+                        self.mark_dirty();
+                    }
+                }
                 Msg::Following(r) => self.following = Load::from(r),
                 Msg::Main(r) => self.main = Load::from(r),
                 Msg::Recommended(r) => self.recommended = Load::from(r),
@@ -299,6 +362,7 @@ impl App {
                 }
             }
         }
+        self.handle_events(ctx);
         if let Some(w) = self.watch.as_mut() {
             if let Some(rx) = &w.chat_rx {
                 while let Ok(ev) = rx.try_recv() {
@@ -310,6 +374,78 @@ impl App {
                 ctx.request_repaint_after(std::time::Duration::from_millis(150));
             }
         }
+    }
+
+    fn mark_dirty(&mut self) {
+        self.settings_dirty.get_or_insert_with(std::time::Instant::now);
+    }
+
+    fn save_settings_if_due(&mut self) {
+        if let Some(t) = self.settings_dirty {
+            if t.elapsed() > std::time::Duration::from_secs(2) {
+                self.settings.hw_accel = self.hw_accel;
+                self.settings.chat_panel_width = self.chat_width;
+                let _ = features::settings::save(&self.settings);
+                self.settings_dirty = None;
+            }
+        }
+    }
+
+    fn show_window(&self, ctx: &egui::Context) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    }
+
+    fn handle_events(&mut self, ctx: &egui::Context) {
+        while let Ok(ev) = self.tray_rx.try_recv() {
+            match ev {
+                TrayEvent::Show => self.show_window(ctx),
+                TrayEvent::Quit => {
+                    self.quitting = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+        // interest list -> watcher
+        {
+            let ids: Vec<String> = self.settings.interest.iter().map(|i| i.channel_id.clone()).collect();
+            let mut g = self.interest_ids.lock().unwrap();
+            if *g != ids {
+                *g = ids;
+            }
+        }
+        while let Ok(ev) = self.live_rx.try_recv() {
+            if !self.settings.watch_enabled {
+                continue;
+            }
+            if self.settings.notify_interest {
+                crate::notify::toast(&format!("{} 방송 시작", ev.name), &ev.title, Some(ev.channel_id.clone()));
+            }
+            if self.watch.as_ref().map(|w| w.channel_id != ev.channel_id).unwrap_or(true) {
+                self.start_watch(ctx, &ev.channel_id, &ev.name, &ev.title, 0);
+            }
+        }
+        while let Ok(id) = self.toast_rx.try_recv() {
+            self.show_window(ctx);
+            if self.watch.as_ref().map(|w| w.channel_id != id).unwrap_or(true) {
+                self.start_watch(ctx, &id, "", "", 0);
+            }
+        }
+        // viewer count every 30 s
+        if let Some(w) = &self.watch {
+            if self.last_viewer_poll.elapsed() > std::time::Duration::from_secs(30) {
+                self.last_viewer_poll = std::time::Instant::now();
+                let id = w.channel_id.clone();
+                self.spawn(ctx, move |c, tx| {
+                    if let Ok(st) = c.live_status(&id) {
+                        let _ = tx.send(Msg::Viewers { channel_id: id, count: st.concurrent_user_count });
+                    }
+                });
+            }
+        }
+        self.log_auto.store(self.settings.auto_log_power, Ordering::Relaxed);
+        self.save_settings_if_due();
     }
 
     fn live_grid(&mut self, ui: &mut egui::Ui, lives: &[LiveSummary]) {
@@ -534,7 +670,14 @@ impl App {
                                 }
                             }
                         });
-                    ui.label(RichText::new(format!("👁 {}", fmt_num(w.viewers))).weak());
+                    if self.settings.viewer_chat {
+                        ui.label(RichText::new(format!("👁 {}", fmt_num(w.viewers))).weak());
+                    }
+                    if self.settings.log_power_count {
+                        if let Some(a) = self.log_amount {
+                            ui.label(RichText::new(format!("🪵 {a}")).weak());
+                        }
+                    }
                     if st.hw_active {
                         ui.label(RichText::new("GPU").small().color(Color32::LIGHT_GREEN));
                     }
@@ -584,6 +727,18 @@ impl App {
             let rect = ui.available_rect_before_wrap();
             w.player.paint(ui, rect);
             let st = w.player.status();
+            if !w.quality_applied && !st.variants.is_empty() {
+                w.quality_applied = true;
+                if self.settings.lock_quality {
+                    let target = self.settings.target_quality;
+                    if let Some(v) = st.variants.iter().filter(|v| v.height as u32 <= target).max_by_key(|v| v.height) {
+                        w.player.set_quality(Some(v.name.clone()));
+                    }
+                }
+            }
+            if self.settings.viewer_overlay {
+                ui.painter().text(rect.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, format!("👁 {}", fmt_num(w.viewers)), egui::FontId::proportional(14.0), Color32::from_white_alpha(200));
+            }
             let msg = if !w.status_line.is_empty() {
                 Some(w.status_line.clone())
             } else {
@@ -685,6 +840,10 @@ fn emote_text(ui: &mut egui::Ui, text: &str, emojis: &std::collections::HashMap<
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         self.pump(&ctx);
         if self.watch.is_some() {
             self.watch_ui(ui);
@@ -692,4 +851,47 @@ impl eframe::App for App {
             egui::CentralPanel::default().show(ui, |ui| self.home_ui(ui));
         }
     }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// Background loop: every 5 s read the 통나무 count of the watched channel and claim rewards.
+fn start_log_worker(
+    login: Arc<login::Store>,
+    target: Arc<Mutex<Option<(String, String)>>>,
+    auto: Arc<std::sync::atomic::AtomicBool>,
+    hist: Vec<logs::LogEntry>,
+    tx: Sender<Msg>,
+    ctx: egui::Context,
+) {
+    std::thread::spawn(move || {
+        let mut claimer: Option<logs::Claimer<logs::UreqTransport>> = None;
+        let mut last_channel = String::new();
+        let mut hist = Some(hist);
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            let Some((ch, name)) = target.lock().unwrap().clone() else { continue };
+            let Some(c) = login.cookies.lock().unwrap().clone() else { continue };
+            let cookie = format!("NID_AUT={}; NID_SES={}", c.nid_aut, c.nid_ses);
+            let cl = claimer.get_or_insert_with(|| {
+                logs::Claimer::new(logs::UreqTransport::default(), cookie.clone(), logs::History::from_entries(hist.take().unwrap_or_default()))
+            });
+            cl.cookie = cookie;
+            if ch != last_channel {
+                cl.reset_channel();
+                last_channel = ch.clone();
+            }
+            let t = cl.tick(&ch, &name, now_ms(), auto.load(Ordering::Relaxed));
+            let amount = match t {
+                logs::Tick::Idle { amount } | logs::Tick::Claimed { amount, .. } => Some(amount),
+                _ => cl.last_amount,
+            };
+            if let Some(amount) = amount {
+                let _ = tx.send(Msg::Log { amount, entries: cl.history.entries.clone() });
+                ctx.request_repaint();
+            }
+        }
+    });
 }
