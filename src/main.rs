@@ -5,6 +5,9 @@ mod chat;
 mod login;
 mod player;
 mod ui;
+mod tray;
+mod notify;
+mod watcher;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
