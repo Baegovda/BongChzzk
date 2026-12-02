@@ -2,6 +2,7 @@
 use crate::api::{self, Category, FollowingItem, LiveSummary};
 use crate::chat::{ChatAuth, ChatClient, ChatEvent};
 use crate::features::{self, logs, settings::Settings};
+mod settings_view;
 use crate::login;
 use crate::tray::{Tray, TrayEvent};
 use crate::watcher::{LiveStarted, Watcher};
@@ -18,6 +19,7 @@ enum Tab {
     Main,
     Recommended,
     Categories,
+    Settings,
 }
 
 enum Msg {
@@ -248,6 +250,7 @@ impl App {
                     let _ = tx.send(Msg::Recommended(r));
                 });
             }
+            Tab::Settings => {}
             Tab::Categories => {
                 self.categories = Load::Loading;
                 self.spawn(ctx, |c, tx| {
@@ -512,7 +515,7 @@ impl App {
 
     fn home_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (t, n) in [(Tab::Following, "팔로우"), (Tab::Main, "메인"), (Tab::Recommended, "추천"), (Tab::Categories, "카테고리")] {
+            for (t, n) in [(Tab::Following, "팔로우"), (Tab::Main, "메인"), (Tab::Recommended, "추천"), (Tab::Categories, "카테고리"), (Tab::Settings, "설정")] {
                 if ui.selectable_label(self.tab == t, RichText::new(n).size(16.0)).clicked() {
                     self.tab = t;
                     self.cat_open = None;
@@ -587,6 +590,15 @@ impl App {
                     }
                 }
                 self.recommended = l;
+            }
+            Tab::Settings => {
+                let total: u64 = self.settings.log_history.iter().filter_map(|e| e.gained).sum();
+                let mut cx = settings_view::SettingsCtx { log_total: total, log_count_now: self.log_amount, toast: String::new(), logged_in_name: self.user.clone() };
+                if settings_view::show(ui, &mut self.settings, &mut cx) {
+                    self.hw_accel = self.settings.hw_accel;
+                    self.chat_font = if self.settings.chat_font_size == 0 { 14.0 } else { self.settings.chat_font_size as f32 };
+                    self.mark_dirty();
+                }
             }
             Tab::Categories => {
                 if let Some(cat) = self.cat_open.clone() {
