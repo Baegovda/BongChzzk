@@ -88,8 +88,13 @@ fn log_enabled() -> bool {
     *ON.get_or_init(|| std::env::var_os("BONGCHZZK_PLAYER_LOG").is_some())
 }
 
+fn t0() -> Instant {
+    static T0: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    *T0.get_or_init(Instant::now)
+}
+
 macro_rules! plog {
-    ($($t:tt)*) => { if log_enabled() { eprintln!("[player] {}", format!($($t)*)); } };
+    ($($t:tt)*) => { if log_enabled() { eprintln!("[player {:7.3}] {}", t0().elapsed().as_secs_f64(), format!($($t)*)); } };
 }
 
 struct Enc {
@@ -207,6 +212,8 @@ impl Player {
 
     pub fn play_hls(&self, master_playlist_url: String) {
         self.stop();
+        let _ = t0();
+        plog!("play_hls");
         let vol = f32::from_bits(self.volume.load(Ordering::Relaxed));
         let sh = Arc::new(Shared {
             stop: AtomicBool::new(false),
@@ -491,8 +498,9 @@ fn fetch_loop(sh: Arc<Shared>, master_url: String) {
         let pl = match http.get_text(&variant.url) {
             Ok(t) => {
                 fails = 0;
-                if sh.needs_refresh.load(Ordering::Relaxed) {
-                    sh.needs_refresh.store(false, Ordering::Relaxed);
+                sh.needs_refresh.store(false, Ordering::Relaxed);
+                if matches!(sh.state(), PlayerState::Error(_)) {
+                    sh.set_state(PlayerState::Buffering);
                 }
                 hls::parse_media(&t, &variant.url)
             }
@@ -826,9 +834,6 @@ fn start_control(sh: &Shared) {
         }
         return;
     }
-    if matches!(sh.state(), PlayerState::Error(_)) && !sh.video_failed.load(Ordering::Relaxed) {
-        // A transient error (playlist) recovered if data flows again: fall through.
-    }
     let started = sh.audio.now().is_some();
     if started && sh.state() == PlayerState::Playing {
         sh.set_state(PlayerState::Buffering);
@@ -837,12 +842,6 @@ fn start_control(sh: &Shared) {
     let ahead = pcm + sh.aq.lock().unwrap().iter().map(|e| e.dur).sum::<f64>();
     let video_ready = sh.video_failed.load(Ordering::Relaxed) || !sh.frames.lock().unwrap().is_empty();
     if pcm >= 0.3 && ahead >= START_BUFFER && video_ready {
-        // Align: skip audio that is earlier than the first video frame (start-up only).
-        if !started {
-            if let Some(vpts) = sh.frames.lock().unwrap().front().map(|f| f.pts) {
-                let _ = vpts; // audio leads; video waits for the clock, frames before it are dropped
-            }
-        }
         sh.audio.playing.store(true, Ordering::Relaxed);
         sh.set_state(PlayerState::Playing);
     }

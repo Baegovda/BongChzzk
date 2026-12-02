@@ -93,7 +93,7 @@ fn main() {
     // SAFETY: single-threaded at this point.
     unsafe { std::env::set_var("BONGCHZZK_PLAYER_LOG", "1") };
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let channel = args.iter().find(|a| !a.starts_with("--") && a.len() == 32).cloned().unwrap_or_else(|| {
+    let channel = args.iter().find(|a| !a.starts_with("--") && a.len() == 32).cloned().or_else(|| args.iter().any(|a| a == "--url").then(String::new)).unwrap_or_else(|| {
         eprintln!("usage: play <channelId> [--sw] [--quality 720p] [--seconds N] [--switch SECS:720p]");
         std::process::exit(2)
     });
@@ -105,7 +105,7 @@ fn main() {
         let (a, b) = s.split_once(':')?;
         Some((a.parse().ok()?, b.to_string()))
     });
-    let url = match resolve(&channel) {
+    let url = match opt("--url").map(Ok).unwrap_or_else(|| resolve(&channel)) {
         Ok(u) => u,
         Err(e) => {
             eprintln!("[play] resolve failed: {e}");

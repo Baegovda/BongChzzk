@@ -182,10 +182,6 @@ impl VideoDecoder {
                     Err(err) => eprintln!("[player] D3D11 device failed ({err}); software decode"),
                 }
             }
-            if let Ok(a) = mft.GetAttributes() {
-                // Let the decoder use all cores in software mode.
-                let _ = a.SetUINT32(&MF_SA_MINIMUM_OUTPUT_SAMPLE_COUNT, 2);
-            }
             let it = MFCreateMediaType().map_err(e("MFCreateMediaType"))?;
             it.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).map_err(e("major"))?;
             it.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264).map_err(e("subtype"))?;
