@@ -47,6 +47,19 @@ pub(crate) enum Screen {
     Vod { key: String, title: String, name: String, avatar: String, clip: bool },
 }
 
+impl PartialEq for Screen {
+    fn eq(&self, o: &Self) -> bool {
+        match (self, o) {
+            (Screen::Tab(a), Screen::Tab(b)) => a == b,
+            (Screen::Category(a), Screen::Category(b)) => a.category_type == b.category_type && a.category_id == b.category_id,
+            (Screen::Search(a), Screen::Search(b)) => a == b,
+            (Screen::Live { id: a, .. }, Screen::Live { id: b, .. }) => a == b,
+            (Screen::Vod { key: a, .. }, Screen::Vod { key: b, .. }) => a == b,
+            _ => false,
+        }
+    }
+}
+
 /// UI events collected while drawing and executed afterwards.
 pub(crate) enum Act {
     Nav(Screen),
@@ -408,6 +421,9 @@ impl App {
 
     /// User-visible navigation: pushes a history entry and opens the screen.
     pub(crate) fn navigate(&mut self, ctx: &egui::Context, s: Screen) {
+        if matches!(&s, Screen::Live { id, .. } if id.is_empty()) {
+            return;
+        }
         if let Screen::Tab(t) = &s {
             if self.watch.is_none() && self.tab == *t && self.cat_open.is_none() {
                 if *t != Tab::Search {
@@ -798,8 +814,7 @@ impl App {
         self.nav_frame.set(ctx.cumulative_frame_nr());
         if back {
             self.push(Act::Back);
-        }
-        if fwd {
+        } else if fwd {
             self.push(Act::Forward);
         }
     }
