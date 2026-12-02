@@ -1,7 +1,7 @@
 //! egui screens (lead). Network work runs in threads and reports through `Msg`.
 //! Layout: header.rs (top bar), sidebar.rs (left), home.rs (pages), watch.rs (player page),
 //! chat_view.rs (chat), cards.rs (cards/grid), theme.rs (colors/icons), nav.rs (history).
-use crate::api::{self, Category, FollowingItem, LiveSummary, Video};
+use crate::api::{self, Category, ChannelInfo, Clip, FollowingItem, LiveSummary, Video};
 use crate::chat::{ChatAuth, ChatClient, ChatEvent};
 use crate::features::buffer_recovery as br;
 use crate::features::{self, logs, settings::Settings};
@@ -69,6 +69,7 @@ pub(crate) enum Act {
     Fullscreen(bool),
     RestartWatch,
     ToggleSide,
+    RefreshSide,
 }
 
 struct PlaybackInfo {
@@ -97,6 +98,11 @@ enum Msg {
     Followers { channel_id: String, count: i64 },
     Log { amount: u64, entries: Vec<logs::LogEntry> },
     Playback { channel_id: String, res: Result<PlaybackInfo, String> },
+    SideCats(Result<Vec<Category>, String>),
+    Channel { channel_id: String, info: ChannelInfo },
+    Clips { channel_id: String, res: Result<Vec<Clip>, String> },
+    Recs(Vec<Video>),
+    Offline { channel_id: String },
 }
 
 pub(crate) enum Load<T> {
@@ -144,6 +150,8 @@ pub(crate) struct Watch {
     started: std::time::Instant,
     seek_drag: Option<f64>,
     last_move: std::time::Instant,
+    clips: Load<Vec<Clip>>,
+    offline: bool,
 }
 
 pub struct App {
@@ -162,6 +170,12 @@ pub struct App {
     side_live: Vec<FollowingItem>,
     side_all: Vec<FollowingItem>,
     side_last: std::time::Instant,
+    side_cats: Load<Vec<Category>>,
+    side_fol_open: bool,
+    side_fol_more: bool,
+    side_cat_open: bool,
+    side_cat_more: bool,
+    recs: Vec<Video>,
     main: Load<Vec<LiveSummary>>,
     home: Load<api::HomeRecommended>,
     categories: Load<Vec<Category>>,
@@ -228,6 +242,12 @@ impl App {
             side_live: vec![],
             side_all: vec![],
             side_last: std::time::Instant::now(),
+            side_cats: Load::None,
+            side_fol_open: true,
+            side_fol_more: false,
+            side_cat_open: true,
+            side_cat_more: false,
+            recs: vec![],
             main: Load::None,
             home: Load::None,
             categories: Load::None,
@@ -262,8 +282,23 @@ impl App {
         };
         app.apply_login(&cc.egui_ctx, false);
         app.refresh_side(&cc.egui_ctx);
+        app.refresh_side_cats(&cc.egui_ctx);
         app.load_tab(&cc.egui_ctx);
         let a: Vec<String> = std::env::args().collect();
+        if let Some(i) = a.iter().position(|x| x == "--tab") {
+            let t = match a.get(i + 1).map(|s| s.as_str()) {
+                Some("following") => Some(Tab::Following),
+                Some("main") => Some(Tab::Main),
+                Some("categories") => Some(Tab::Categories),
+                Some("vod") => Some(Tab::Vod),
+                Some("clips") => Some(Tab::Clips),
+                Some("settings") => Some(Tab::Settings),
+                _ => None,
+            };
+            if let Some(t) = t {
+                app.navigate(&cc.egui_ctx, Screen::Tab(t));
+            }
+        }
         if let Some(i) = a.iter().position(|x| x == "--vod") {
             if let Some(id) = a.get(i + 1) {
                 app.navigate(&cc.egui_ctx, Screen::Vod { key: format!("vod:{id}"), title: "시험".into(), name: String::new(), avatar: String::new(), clip: false });
@@ -334,6 +369,16 @@ impl App {
             });
             let all = if live.is_ok() { c.followings(0, 50).map(|l| l.following_list).unwrap_or_default() } else { vec![] };
             let _ = tx.send(Msg::Side { live, all });
+        });
+    }
+
+    /// Popular categories for the sidebar.
+    fn refresh_side_cats(&mut self, ctx: &egui::Context) {
+        if matches!(self.side_cats, Load::None) {
+            self.side_cats = Load::Loading;
+        }
+        self.spawn(ctx, |c, tx| {
+            let _ = tx.send(Msg::SideCats(c.categories(12, &Vec::new()).map(|p| p.data).map_err(|e| e.to_string())));
         });
     }
 
@@ -502,6 +547,10 @@ impl App {
                     }
                 }
                 Act::ToggleSide => self.side_collapsed = !self.side_collapsed,
+                Act::RefreshSide => {
+                    self.refresh_side(ctx);
+                    self.refresh_side_cats(ctx);
+                }
             }
         }
     }
@@ -535,6 +584,8 @@ impl App {
             started: std::time::Instant::now(),
             seek_drag: None,
             last_move: std::time::Instant::now(),
+            clips: Load::None,
+            offline: false,
         }
     }
 
@@ -553,6 +604,11 @@ impl App {
         self.watch = Some(self.new_watch(channel_id, name, title, viewers, false));
         let id = channel_id.to_string();
         self.spawn(ctx, move |c, tx| {
+            if let Ok(ch) = c.channel(&id) {
+                let _ = tx.send(Msg::Channel { channel_id: id.clone(), info: ch });
+            }
+            let clips = c.channel_clips(&id, 20, "RECENT", &Vec::new()).map(|p| p.data).map_err(|e| e.to_string());
+            let _ = tx.send(Msg::Clips { channel_id: id.clone(), res: clips });
             let res = c
                 .live_playback(&id)
                 .map(|(d, p)| PlaybackInfo {
@@ -567,10 +623,14 @@ impl App {
                     followers: d.channel.as_ref().map(|c| c.follower_count).unwrap_or(0),
                 })
                 .map_err(|e| e.to_string());
-            let _ = tx.send(Msg::Playback { channel_id: id.clone(), res });
-            if let Ok(ch) = c.channel(&id) {
-                let _ = tx.send(Msg::Followers { channel_id: id, count: ch.follower_count });
+            if res.is_err() && c.live_status(&id).map(|s| s.status != "OPEN").unwrap_or(false) {
+                let _ = tx.send(Msg::Offline { channel_id: id.clone() });
+                if let Ok(p) = c.recommended_videos(6, &Vec::new()) {
+                    let _ = tx.send(Msg::Recs(p.data));
+                }
+                return;
             }
+            let _ = tx.send(Msg::Playback { channel_id: id, res });
         });
     }
 
@@ -668,6 +728,32 @@ impl App {
                     if entries != self.settings.log_history {
                         self.settings.log_history = entries;
                         self.mark_dirty();
+                    }
+                }
+                Msg::SideCats(r) => self.side_cats = Load::from(r),
+                Msg::Recs(v) => self.recs = v,
+                Msg::Channel { channel_id, info } => {
+                    if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
+                        if w.name.is_empty() {
+                            w.name = info.channel_name.clone();
+                        }
+                        if w.avatar.is_none() {
+                            w.avatar = info.channel_image_url.clone();
+                        }
+                        if info.follower_count > 0 {
+                            w.followers = info.follower_count;
+                        }
+                    }
+                }
+                Msg::Clips { channel_id, res } => {
+                    if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
+                        w.clips = Load::from(res);
+                    }
+                }
+                Msg::Offline { channel_id } => {
+                    if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
+                        w.offline = true;
+                        w.status_line.clear();
                     }
                 }
                 Msg::Main(r) => self.main = Load::from(r),
