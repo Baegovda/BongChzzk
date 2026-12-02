@@ -1,5 +1,6 @@
 //! egui screens (lead). Network work runs in threads and reports through `Msg`.
-use crate::api::{self, Category, FollowingItem, LiveSummary};
+use crate::api::{self, Category, Clip, FollowingItem, LiveSummary, Video};
+use crate::features::buffer_recovery as br;
 use crate::chat::{ChatAuth, ChatClient, ChatEvent};
 use crate::features::{self, logs, settings::Settings};
 mod settings_view;
@@ -19,6 +20,8 @@ enum Tab {
     Main,
     Recommended,
     Categories,
+    Vod,
+    Clips,
     Settings,
 }
 
@@ -29,6 +32,9 @@ enum Msg {
     Categories(Result<Vec<Category>, String>),
     CategoryLives(Result<Vec<LiveSummary>, String>),
     User(Result<api::UserStatus, String>),
+    Vods(Result<Vec<Video>, String>),
+    Clips(Result<Vec<Clip>, String>),
+    VodPlayback { key: String, res: Result<String, String> },
     Viewers { channel_id: String, count: i64 },
     Log { amount: u64, entries: Vec<logs::LogEntry> },
     Playback { channel_id: String, res: Result<(String, String), String> },
@@ -66,6 +72,11 @@ struct Watch {
     status_line: String,
     chat_err: String,
     quality_applied: bool,
+    vod: bool,
+    master_url: String,
+    volume: f32,
+    recovery: br::Recovery,
+    reco_msg: Option<String>,
     started: std::time::Instant,
 }
 
@@ -80,6 +91,8 @@ pub struct App {
     categories: Load<Vec<Category>>,
     cat_lives: Load<Vec<LiveSummary>>,
     cat_open: Option<Category>,
+    vods: Load<Vec<Video>>,
+    clips: Load<Vec<Clip>>,
     watch: Option<Watch>,
     hw_accel: bool,
     chat_open: bool,
@@ -114,6 +127,11 @@ fn setup_fonts(ctx: &egui::Context) {
         }
     }
     ctx.set_fonts(fonts);
+}
+
+fn fmt_dur(sec: i64) -> String {
+    let (h, m, s) = (sec / 3600, sec / 60 % 60, sec % 60);
+    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
 }
 
 fn fmt_num(n: i64) -> String {
@@ -152,6 +170,8 @@ impl App {
             categories: Load::None,
             cat_lives: Load::None,
             cat_open: None,
+            vods: Load::None,
+            clips: Load::None,
             watch: None,
             hw_accel: settings.hw_accel,
             chat_open: true,
@@ -177,6 +197,16 @@ impl App {
         app.apply_login(&cc.egui_ctx, false);
         app.load_tab(&cc.egui_ctx);
         let a: Vec<String> = std::env::args().collect();
+        if let Some(i) = a.iter().position(|x| x == "--vod") {
+            if let Some(id) = a.get(i + 1) {
+                app.start_vod(&cc.egui_ctx, format!("vod:{id}"), "시험".into(), "".into(), false);
+            }
+        }
+        if let Some(i) = a.iter().position(|x| x == "--clip") {
+            if let Some(id) = a.get(i + 1) {
+                app.start_vod(&cc.egui_ctx, format!("clip:{id}"), "시험".into(), "".into(), true);
+            }
+        }
         if let Some(i) = a.iter().position(|x| x == "--watch") {
             if let Some(id) = a.get(i + 1) {
                 app.start_watch(&cc.egui_ctx, id, "", "", 0);
@@ -251,6 +281,22 @@ impl App {
                 });
             }
             Tab::Settings => {}
+            Tab::Vod => {
+                self.vods = Load::Loading;
+                self.spawn(ctx, |c, tx| {
+                    let _ = tx.send(Msg::Vods(c.recommended_videos(48, &Vec::new()).map(|p| p.data).map_err(|e| e.to_string())));
+                });
+            }
+            Tab::Clips => {
+                self.clips = Load::Loading;
+                self.spawn(ctx, |c, tx| {
+                    let r = c
+                        .home_recommended()
+                        .map(|h| h.recommended_contents.into_iter().flat_map(|g| g.clips).collect::<Vec<_>>())
+                        .map_err(|e| e.to_string());
+                    let _ = tx.send(Msg::Clips(r));
+                });
+            }
             Tab::Categories => {
                 self.categories = Load::Loading;
                 self.spawn(ctx, |c, tx| {
@@ -297,6 +343,11 @@ impl App {
             status_line: "불러오는 중…".into(),
             chat_err: String::new(),
             quality_applied: false,
+            vod: false,
+            master_url: String::new(),
+            volume: 1.0,
+            recovery: br::Recovery::new(self.settings.buffer_config()),
+            reco_msg: None,
             started: std::time::Instant::now(),
         });
         let id = channel_id.to_string();
@@ -306,6 +357,43 @@ impl App {
                 .map(|(d, p)| (p.master_url, d.chat_channel_id.unwrap_or_default()))
                 .map_err(|e| e.to_string());
             let _ = tx.send(Msg::Playback { channel_id: id, res });
+        });
+    }
+
+    fn start_vod(&mut self, ctx: &egui::Context, key: String, title: String, name: String, clip: bool) {
+        self.stop_watch();
+        let player = Player::new(self.hw_accel);
+        self.watch = Some(Watch {
+            channel_id: key.clone(),
+            name,
+            title,
+            viewers: 0,
+            player,
+            chat: None,
+            chat_rx: None,
+            lines: vec![],
+            input: String::new(),
+            status_line: "불러오는 중…".into(),
+            chat_err: String::new(),
+            quality_applied: true,
+            vod: true,
+            master_url: String::new(),
+            volume: 1.0,
+            recovery: br::Recovery::new(self.settings.buffer_config()),
+            reco_msg: None,
+            started: std::time::Instant::now(),
+        });
+        let max_h = self.settings.target_quality as i64;
+        let id = key.clone();
+        self.spawn(ctx, move |c, tx| {
+            let res = if clip {
+                c.clip_playback(id.trim_start_matches("clip:")).map(|x| x.1)
+            } else {
+                c.video_playback(id.trim_start_matches("vod:").parse().unwrap_or(0)).map(|x| x.1)
+            }
+            .map_err(|e| e.to_string())
+            .and_then(|v| v.progressive_for(max_h.max(1080)).map(|p| p.url.clone()).ok_or_else(|| "영상 주소가 없어요(성인·멤버 전용일 수 있어요)".to_string()));
+            let _ = tx.send(Msg::VodPlayback { key: id, res });
         });
     }
 
@@ -329,6 +417,20 @@ impl App {
                         self.user = None;
                     }
                 },
+                Msg::Vods(r) => self.vods = Load::from(r),
+                Msg::Clips(r) => self.clips = Load::from(r),
+                Msg::VodPlayback { key, res } => {
+                    if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == key) {
+                        match res {
+                            Ok(url) => {
+                                w.player.set_volume(w.volume);
+                                w.player.play_mp4(url, 0.0);
+                                w.status_line.clear();
+                            }
+                            Err(e) => w.status_line = format!("재생할 수 없어요: {e}"),
+                        }
+                    }
+                }
                 Msg::Viewers { channel_id, count } => {
                     if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
                         w.viewers = count;
@@ -351,6 +453,8 @@ impl App {
                     if let Some(w) = self.watch.as_mut().filter(|w| w.channel_id == channel_id) {
                         match res {
                             Ok((url, chat_id)) => {
+                                w.master_url = url.clone();
+                                w.player.set_volume(w.volume);
                                 w.player.play_hls(url);
                                 w.status_line.clear();
                                 if !chat_id.is_empty() {
@@ -451,6 +555,37 @@ impl App {
         self.save_settings_if_due();
     }
 
+    fn media_grid(&mut self, ui: &mut egui::Ui, items: &[(String, String, String, String, String)], clip: bool) {
+        let mut pick = None;
+        let card_w = 250.0;
+        let cols = ((ui.available_width() / (card_w + 10.0)).floor() as usize).max(1);
+        egui::Grid::new(ui.next_auto_id()).spacing([10.0, 14.0]).show(ui, |ui| {
+            for (i, (key, title, thumb, name, dur)) in items.iter().enumerate() {
+                ui.vertical(|ui| {
+                    ui.set_width(card_w);
+                    let size = egui::vec2(card_w, card_w * 9.0 / 16.0);
+                    if !thumb.is_empty() {
+                        let r = ui.add(egui::Image::new(thumb.clone()).fit_to_exact_size(size).corner_radius(6.0).sense(egui::Sense::click()));
+                        if r.clicked() {
+                            pick = Some((key.clone(), title.clone(), name.clone()));
+                        }
+                        ui.painter().text(r.rect.right_bottom() - egui::vec2(6.0, 6.0), egui::Align2::RIGHT_BOTTOM, dur, egui::FontId::proportional(12.0), Color32::WHITE);
+                    }
+                    if ui.add(egui::Label::new(RichText::new(title).strong()).truncate().sense(egui::Sense::click())).clicked() {
+                        pick = Some((key.clone(), title.clone(), name.clone()));
+                    }
+                    ui.add(egui::Label::new(RichText::new(name).small().weak()).truncate());
+                });
+                if (i + 1) % cols == 0 {
+                    ui.end_row();
+                }
+            }
+        });
+        if let Some((k, t, n)) = pick {
+            self.start_vod(ui.ctx(), k, t, n, clip);
+        }
+    }
+
     fn live_grid(&mut self, ui: &mut egui::Ui, lives: &[LiveSummary]) {
         let mut pick: Option<(String, String, String, i64)> = None;
         let card_w = 250.0;
@@ -515,7 +650,7 @@ impl App {
 
     fn home_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (t, n) in [(Tab::Following, "팔로우"), (Tab::Main, "메인"), (Tab::Recommended, "추천"), (Tab::Categories, "카테고리"), (Tab::Settings, "설정")] {
+            for (t, n) in [(Tab::Following, "팔로우"), (Tab::Main, "메인"), (Tab::Recommended, "추천"), (Tab::Categories, "카테고리"), (Tab::Vod, "다시보기"), (Tab::Clips, "클립"), (Tab::Settings, "설정")] {
                 if ui.selectable_label(self.tab == t, RichText::new(n).size(16.0)).clicked() {
                     self.tab = t;
                     self.cat_open = None;
@@ -591,6 +726,32 @@ impl App {
                 }
                 self.recommended = l;
             }
+            Tab::Vod => {
+                let l = std::mem::replace(&mut self.vods, Load::None);
+                if self.list_screen(ui, &l, "") {
+                    if let Load::Done(v) = &l {
+                        let items: Vec<(String, String, String, String, String)> = v
+                            .iter()
+                            .map(|x| (format!("vod:{}", x.video_no), x.video_title.clone(), x.thumbnail_image_url.clone().unwrap_or_default(), x.channel.as_ref().map(|c| c.channel_name.clone()).unwrap_or_default(), fmt_dur(x.duration)))
+                            .collect();
+                        self.media_grid(ui, &items, false);
+                    }
+                }
+                self.vods = l;
+            }
+            Tab::Clips => {
+                let l = std::mem::replace(&mut self.clips, Load::None);
+                if self.list_screen(ui, &l, "") {
+                    if let Load::Done(v) = &l {
+                        let items: Vec<(String, String, String, String, String)> = v
+                            .iter()
+                            .map(|x| (format!("clip:{}", x.clip_uid), x.clip_title.clone(), x.thumbnail_image_url.clone().unwrap_or_default(), x.owner_channel.as_ref().map(|c| c.channel_name.clone()).unwrap_or_default(), fmt_dur(x.duration)))
+                            .collect();
+                        self.media_grid(ui, &items, true);
+                    }
+                }
+                self.clips = l;
+            }
             Tab::Settings => {
                 let total: u64 = self.settings.log_history.iter().filter_map(|e| e.gained).sum();
                 let mut cx = settings_view::SettingsCtx { log_total: total, log_count_now: self.log_amount, toast: String::new(), logged_in_name: self.user.clone() };
@@ -653,6 +814,7 @@ impl App {
         let Some(w) = self.watch.as_mut() else { return };
         let mut back = false;
         let mut toggle_hw = false;
+        let mut rebuild = false;
         egui::Panel::top("watch_top").show(ui_root, |ui| {
             ui.horizontal(|ui| {
                 if ui.button("◀ 목록").clicked() {
@@ -661,15 +823,17 @@ impl App {
                 ui.label(RichText::new(&w.name).strong());
                 ui.add(egui::Label::new(RichText::new(&w.title).weak()).truncate());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.selectable_label(self.chat_open, "💬 채팅").clicked() {
+                    if !w.vod && ui.selectable_label(self.chat_open, "💬 채팅").clicked() {
                         self.chat_open = !self.chat_open;
                     }
                     let st = w.player.status();
                     if ui.checkbox(&mut self.hw_accel, "하드웨어 가속").changed() {
                         toggle_hw = true;
                     }
-                    let mut vol = 1.0f32;
-                    let _ = &mut vol;
+                    if ui.add(egui::Slider::new(&mut w.volume, 0.0..=1.0).show_value(false).text("🔊")).changed() {
+                        w.player.set_volume(w.volume);
+                    }
+                    if !w.vod {
                     egui::ComboBox::from_id_salt("quality")
                         .selected_text(st.quality.clone().unwrap_or_else(|| "자동".into()))
                         .show_ui(ui, |ui| {
@@ -682,7 +846,8 @@ impl App {
                                 }
                             }
                         });
-                    if self.settings.viewer_chat {
+                    }
+                    if !w.vod && self.settings.viewer_chat {
                         ui.label(RichText::new(format!("👁 {}", fmt_num(w.viewers))).weak());
                     }
                     if self.settings.log_power_count {
@@ -696,7 +861,45 @@ impl App {
                 });
             });
         });
-        if self.chat_open {
+        if w.vod {
+            egui::Panel::bottom("vod_bar").show(ui_root, |ui| {
+                let st = w.player.status();
+                ui.horizontal(|ui| {
+                    let paused = w.player.is_paused();
+                    if ui.button(if paused { "▶" } else { "⏸" }).clicked() {
+                        w.player.set_paused(!paused);
+                    }
+                    ui.label(fmt_dur(st.position as i64));
+                    let mut pos = st.position.min(st.duration.max(0.1));
+                    let sl = ui.add_sized([(ui.available_width() - 150.0).max(80.0), 18.0], egui::Slider::new(&mut pos, 0.0..=st.duration.max(0.1)).show_value(false));
+                    if sl.drag_stopped() || (sl.changed() && !sl.dragged()) {
+                        w.player.seek(pos);
+                    }
+                    ui.label(fmt_dur(st.duration as i64));
+                    egui::ComboBox::from_id_salt("speed").selected_text(format!("{}x", st.speed)).show_ui(ui, |ui| {
+                        for sp in [0.5f32, 0.75, 1.0, 1.25, 1.5, 2.0] {
+                            if ui.selectable_label(false, format!("{sp}x")).clicked() {
+                                w.player.set_speed(sp);
+                            }
+                        }
+                    });
+                });
+            });
+            if self.settings.arrow_seek && !ctx.egui_wants_keyboard_input() {
+                let st = w.player.status();
+                let step = self.settings.seek_seconds as f64;
+                if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
+                    w.player.seek((st.position - step).max(0.0));
+                }
+                if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
+                    w.player.seek((st.position + step).min(st.duration));
+                }
+                if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+                    w.player.set_paused(!w.player.is_paused());
+                }
+            }
+        }
+        if self.chat_open && !w.vod {
             let chat_font = self.chat_font;
             let logged = self.user.is_some();
             let resp = egui::Panel::right("chat")
@@ -748,7 +951,46 @@ impl App {
                     }
                 }
             }
-            if self.settings.viewer_overlay {
+            if !w.vod && !w.master_url.is_empty() {
+                let sample = br::Sample {
+                    now_ms: now_ms(),
+                    position_secs: st.position,
+                    buffering: matches!(st.state, PlayerState::Loading | PlayerState::Buffering),
+                    user_paused: false,
+                    ended: false,
+                    offline: !w.status_line.is_empty(),
+                    audio: br::Audio { volume: w.volume, muted: false },
+                };
+                w.recovery.cfg = self.settings.buffer_config();
+                let d = w.recovery.update(&sample);
+                match d.action {
+                    Some(br::Action::Recover { step, restore }) => {
+                        w.volume = restore.volume;
+                        match step {
+                            br::Step::Replay | br::Step::RestartPlayer => {
+                                w.player.set_volume(w.volume);
+                                w.player.play_hls(w.master_url.clone());
+                            }
+                            _ => rebuild = true,
+                        }
+                        if self.settings.recovery_toast {
+                            w.reco_msg = Some(step.label_ko().to_string());
+                        }
+                    }
+                    Some(br::Action::RestoreAudio(a)) => {
+                        w.volume = a.volume;
+                        w.player.set_volume(a.volume);
+                    }
+                    None => {}
+                }
+                if let Some(o) = d.overlay {
+                    let t = if o.busy { format!("버퍼링 복구 중… ({})", o.step.label_ko()) } else { format!("버퍼링: {}초 뒤 다시 시도 ({})", (o.remaining_ms + 999) / 1000, o.step.label_ko()) };
+                    ui.painter().text(rect.left_top() + egui::vec2(10.0, 8.0), egui::Align2::LEFT_TOP, t, egui::FontId::proportional(14.0), Color32::from_rgb(255, 220, 120));
+                } else if let Some(m) = &w.reco_msg {
+                    ui.painter().text(rect.left_top() + egui::vec2(10.0, 8.0), egui::Align2::LEFT_TOP, format!("자동 복구 실행: {m}"), egui::FontId::proportional(13.0), Color32::from_white_alpha(160));
+                }
+            }
+            if self.settings.viewer_overlay && !w.vod {
                 ui.painter().text(rect.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, format!("👁 {}", fmt_num(w.viewers)), egui::FontId::proportional(14.0), Color32::from_white_alpha(200));
             }
             let msg = if !w.status_line.is_empty() {
@@ -765,7 +1007,7 @@ impl App {
                 ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, m, egui::FontId::proportional(18.0), Color32::WHITE);
             }
         });
-        if toggle_hw {
+        if (toggle_hw || rebuild) && !w.vod {
             let (id, name, title, v) = (w.channel_id.clone(), w.name.clone(), w.title.clone(), w.viewers);
             self.start_watch(ctx, &id, &name, &title, v);
         }
