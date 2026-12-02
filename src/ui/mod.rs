@@ -603,7 +603,7 @@ impl App {
                         ui.painter().text(
                             r.rect.right_bottom() - egui::vec2(6.0, 6.0),
                             egui::Align2::RIGHT_BOTTOM,
-                            format!("👁 {}", fmt_num(l.concurrent_user_count)),
+                            format!("시청 {}", fmt_num(l.concurrent_user_count)),
                             egui::FontId::proportional(12.0),
                             Color32::WHITE,
                         );
@@ -658,10 +658,10 @@ impl App {
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match &self.user {
-                Some(n) => ui.label(RichText::new(format!("👤 {n}")).color(Color32::LIGHT_GREEN)),
-                None => ui.label(RichText::new("👤 로그인 안 됨").weak()),
+                Some(n) => ui.label(RichText::new(format!("내 계정: {n}")).color(Color32::LIGHT_GREEN)),
+                None => ui.label(RichText::new("내 계정: 로그인 안 됨").weak()),
             });
-            if ui.button("⟳ 새로고침").clicked() {
+            if ui.button("새로고침").clicked() {
                 if self.tab == Tab::Categories {
                     self.cat_open = None;
                 }
@@ -791,7 +791,7 @@ impl App {
                                             }
                                         }
                                         ui.add(egui::Label::new(RichText::new(&c.category_value).strong()).truncate());
-                                        ui.label(RichText::new(format!("👁 {}", fmt_num(c.concurrent_user_count))).small().weak());
+                                        ui.label(RichText::new(format!("시청 {}", fmt_num(c.concurrent_user_count))).small().weak());
                                     });
                                 }
                             });
@@ -823,14 +823,14 @@ impl App {
                 ui.label(RichText::new(&w.name).strong());
                 ui.add(egui::Label::new(RichText::new(&w.title).weak()).truncate());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if !w.vod && ui.selectable_label(self.chat_open, "💬 채팅").clicked() {
+                    if !w.vod && ui.selectable_label(self.chat_open, "채팅").clicked() {
                         self.chat_open = !self.chat_open;
                     }
                     let st = w.player.status();
                     if ui.checkbox(&mut self.hw_accel, "하드웨어 가속").changed() {
                         toggle_hw = true;
                     }
-                    if ui.add(egui::Slider::new(&mut w.volume, 0.0..=1.0).show_value(false).text("🔊")).changed() {
+                    if ui.add(egui::Slider::new(&mut w.volume, 0.0..=1.0).show_value(false).text("소리")).changed() {
                         w.player.set_volume(w.volume);
                     }
                     if !w.vod {
@@ -848,11 +848,11 @@ impl App {
                         });
                     }
                     if !w.vod && self.settings.viewer_chat {
-                        ui.label(RichText::new(format!("👁 {}", fmt_num(w.viewers))).weak());
+                        ui.label(RichText::new(format!("시청 {}", fmt_num(w.viewers))).weak());
                     }
                     if self.settings.log_power_count {
                         if let Some(a) = self.log_amount {
-                            ui.label(RichText::new(format!("🪵 {a}")).weak());
+                            ui.label(RichText::new(format!("통나무 {a}")).weak());
                         }
                     }
                     if st.hw_active {
@@ -866,7 +866,7 @@ impl App {
                 let st = w.player.status();
                 ui.horizontal(|ui| {
                     let paused = w.player.is_paused();
-                    if ui.button(if paused { "▶" } else { "⏸" }).clicked() {
+                    if ui.button(if paused { "재생" } else { "멈춤" }).clicked() {
                         w.player.set_paused(!paused);
                     }
                     ui.label(fmt_dur(st.position as i64));
@@ -991,7 +991,7 @@ impl App {
                 }
             }
             if self.settings.viewer_overlay && !w.vod {
-                ui.painter().text(rect.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, format!("👁 {}", fmt_num(w.viewers)), egui::FontId::proportional(14.0), Color32::from_white_alpha(200));
+                ui.painter().text(rect.right_top() + egui::vec2(-10.0, 8.0), egui::Align2::RIGHT_TOP, format!("시청 {}", fmt_num(w.viewers)), egui::FontId::proportional(14.0), Color32::from_white_alpha(200));
             }
             let msg = if !w.status_line.is_empty() {
                 Some(w.status_line.clone())
@@ -1047,13 +1047,13 @@ fn chat_line(ui: &mut egui::Ui, ev: &ChatEvent, font: f32) {
             egui::Frame::NONE.fill(Color32::from_rgb(70, 50, 20)).corner_radius(4.0).inner_margin(4.0).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     let n = if *anonymous { "익명의 후원자" } else { sender.nickname.as_str() };
-                    ui.label(RichText::new(format!("💰 {n}  {amount}원")).strong().size(font).color(Color32::from_rgb(255, 210, 90)));
+                    ui.label(RichText::new(format!("후원 {n}  {amount}원")).strong().size(font).color(Color32::from_rgb(255, 210, 90)));
                     emote_text(ui, text, emojis, font);
                 });
             });
         }
         ChatEvent::Subscription { nickname, months, .. } => {
-            ui.label(RichText::new(format!("⭐ {nickname}님이 구독했어요 ({months}개월)")).size(font).color(Color32::from_rgb(255, 150, 200)));
+            ui.label(RichText::new(format!("구독 {nickname}님이 구독했어요 ({months}개월)")).size(font).color(Color32::from_rgb(255, 150, 200)));
         }
         ChatEvent::Notice(t) => {
             ui.label(RichText::new(t).size(font).weak());
