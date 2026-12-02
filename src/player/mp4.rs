@@ -43,22 +43,22 @@ pub struct Sample {
     pub data: Vec<u8>,
 }
 
-type R<T> = Result<T, String>;
+pub(crate) type R<T> = Result<T, String>;
 
 fn be16(b: &[u8], o: usize) -> R<u16> {
     b.get(o..o + 2).map(|s| u16::from_be_bytes([s[0], s[1]])).ok_or_else(|| "short read".to_string())
 }
-fn be32(b: &[u8], o: usize) -> R<u32> {
+pub(crate) fn be32(b: &[u8], o: usize) -> R<u32> {
     b.get(o..o + 4)
         .map(|s| u32::from_be_bytes([s[0], s[1], s[2], s[3]]))
         .ok_or_else(|| "short read".to_string())
 }
-fn be64(b: &[u8], o: usize) -> R<u64> {
+pub(crate) fn be64(b: &[u8], o: usize) -> R<u64> {
     Ok(((be32(b, o)? as u64) << 32) | be32(b, o + 4)? as u64)
 }
 
 /// Iterate boxes in b[start..end]: returns (type, payload_start, box_end, box_start).
-fn boxes(b: &[u8], start: usize, end: usize) -> R<Vec<([u8; 4], usize, usize, usize)>> {
+pub(crate) fn boxes(b: &[u8], start: usize, end: usize) -> R<Vec<([u8; 4], usize, usize, usize)>> {
     let mut out = Vec::new();
     let mut o = start;
     let end = end.min(b.len());
@@ -81,7 +81,7 @@ fn boxes(b: &[u8], start: usize, end: usize) -> R<Vec<([u8; 4], usize, usize, us
     Ok(out)
 }
 
-fn find(b: &[u8], start: usize, end: usize, ty: &[u8; 4]) -> R<Option<(usize, usize)>> {
+pub(crate) fn find(b: &[u8], start: usize, end: usize, ty: &[u8; 4]) -> R<Option<(usize, usize)>> {
     Ok(boxes(b, start, end)?.into_iter().find(|x| &x.0 == ty).map(|x| (x.1, x.2)))
 }
 

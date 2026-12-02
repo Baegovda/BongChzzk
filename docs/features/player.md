@@ -9,3 +9,10 @@ Threads: fetch (playlist+segments+demux) -> vq/aq -> video MFT / audio MFT -> fr
 - 60 fps on 60 Hz: present at most one new frame per paint unless >1 frame late, else clock jitter causes ~10-40 drops/s.
 - AAC via MF (CLSID_MSAACDecMFT): MF_MT_USER_DATA = 12-byte HEAACWAVEINFO tail (+0xFE profile) + ASC from esds.
 - Latency: start 2 segments behind live (~4 s), 1.08x speed if buffer > 6.5 s, jump to live if > 15 s. Expired token = 401/403/404/410 repeated -> needs_refresh + Error.
+## VOD / clips (progressive MP4)
+API: `play_mp4(url, start_secs)`, `seek(secs)`, `set_paused`/`is_paused`, `set_speed(0.5..=2.0)` (VOD only; pitch shifts, linear resampler), status `position`/`duration`/`paused`/`speed`, `PlayerState::Ended`. URL: `api::Client::video_playback(no)` / `clip_playback(uid)` -> `progressive_for(1080)`. Test: `play -- --vod <no> | --clip <uid> [--seek S] [--at T:seek=S|pause|resume|speed=X]`.
+- moov via Range (front or end of file); sample tables stts/ctts/stsc/stsz/stco/co64/stss + elst media_time. 10 h 1080p60 VOD = 2.2 M video + 1.7 M audio samples: moov load 0.45-3.2 s, tables ~95 MB RAM.
+- Download: 2 MB Range requests in file order (min offset of video/audio cursors), stay 20 s (x speed) ahead of the clock.
+- Seek: vod thread sets `skip_before` under the seek lock, `flush_all` bumps `flush_gen` FIRST, decoders check gen under the queue locks (stale frames from before a backward seek otherwise stall the queue forever); audio queue has its own gen. Starts at key frame before target, frames/audio before target dropped/trimmed. Latency 0.27-0.83 s (no reuse of already-buffered data).
+- Ended: eof + all queues empty. Paused/Ended UI repaints at 10/s instead of every frame.
+- Some VODs list `videoId` but vod_playback says no videoId/inKey (members-only/processing) -> api error 403.

@@ -21,6 +21,8 @@ pub struct Chunk {
 #[derive(Default)]
 struct Queue {
     chunks: VecDeque<Chunk>,
+    /// Bumped by `clear`; pushes made for an older generation are ignored.
+    gen: u64,
     /// Fractional frame position inside the front chunk.
     pos: f64,
 }
@@ -44,6 +46,8 @@ pub struct AudioShared {
     speed: AtomicU32,
     pub device_ok: AtomicBool,
     pub stop: AtomicBool,
+    /// User pause: output silence, freeze the clock.
+    pub paused: AtomicBool,
 }
 
 impl AudioShared {
@@ -58,6 +62,7 @@ impl AudioShared {
             speed: AtomicU32::new(1.0f32.to_bits()),
             device_ok: AtomicBool::new(false),
             stop: AtomicBool::new(false),
+            paused: AtomicBool::new(false),
         })
     }
 
@@ -71,8 +76,15 @@ impl AudioShared {
         f32::from_bits(self.speed.load(Ordering::Relaxed))
     }
 
-    pub fn push(&self, c: Chunk) {
-        self.queue.lock().unwrap().chunks.push_back(c);
+    pub fn gen(&self) -> u64 {
+        self.queue.lock().unwrap().gen
+    }
+
+    pub fn push(&self, c: Chunk, gen: u64) {
+        let mut q = self.queue.lock().unwrap();
+        if q.gen == gen {
+            q.chunks.push_back(c);
+        }
     }
 
     /// Seconds of PCM waiting to be played.
@@ -97,6 +109,7 @@ impl AudioShared {
         let mut q = self.queue.lock().unwrap();
         q.chunks.clear();
         q.pos = 0.0;
+        q.gen += 1;
         let mut c = self.clock.lock().unwrap();
         c.running = false;
         c.started = false;
@@ -123,8 +136,14 @@ impl AudioShared {
         let speed = self.speed() as f64;
         let frames = out.len() / out_ch.max(1);
         out.fill(0.0);
-        if !self.playing.load(Ordering::Relaxed) {
-            self.clock.lock().unwrap().running = false;
+        if !self.playing.load(Ordering::Relaxed) || self.paused.load(Ordering::Relaxed) {
+            let mut c = self.clock.lock().unwrap();
+            if c.running {
+                // Freeze at the media time audible now.
+                c.media += c.at.elapsed().as_secs_f64().min(0.25) * speed;
+                c.at = Instant::now();
+                c.running = false;
+            }
             return;
         }
         let mut q = self.queue.lock().unwrap();

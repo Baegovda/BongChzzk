@@ -86,6 +86,30 @@ impl Http {
             .map_err(|e| HttpError { status: None, msg: e.to_string() })
     }
 
+    /// Bytes [start, end) via an HTTP Range request (206 required unless start == 0).
+    pub fn get_range(&self, url: &str, start: u64, end: u64) -> Result<Vec<u8>, HttpError> {
+        let mut resp = self
+            .agent
+            .get(url)
+            .header("User-Agent", UA)
+            .header("Range", &format!("bytes={}-{}", start, end.saturating_sub(1)))
+            .call()
+            .map_err(|e| HttpError { status: None, msg: e.to_string() })?;
+        let status = resp.status().as_u16();
+        if status != 206 && !(status == 200 && start == 0) {
+            return Err(HttpError { status: Some(status), msg: "range request refused".into() });
+        }
+        use std::io::Read;
+        let want = end - start;
+        let mut v = Vec::with_capacity(want as usize);
+        resp.body_mut()
+            .as_reader()
+            .take(want)
+            .read_to_end(&mut v)
+            .map_err(|e| HttpError { status: None, msg: e.to_string() })?;
+        Ok(v)
+    }
+
     pub fn get_text(&self, url: &str) -> Result<String, HttpError> {
         let b = self.get(url)?;
         String::from_utf8(b).map_err(|e| HttpError { status: None, msg: e.to_string() })
