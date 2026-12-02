@@ -141,6 +141,7 @@ pub struct App {
     hist: nav::History<Screen>,
     acts: RefCell<Vec<Act>>,
     hero_idx: Cell<usize>,
+    nav_frame: Cell<u64>,
     side_collapsed: bool,
     fullscreen: bool,
     mark_dirty_flag: bool,
@@ -206,6 +207,7 @@ impl App {
             hist: nav::History::new(Screen::Tab(Tab::Recommended)),
             acts: RefCell::new(Vec::new()),
             hero_idx: Cell::new(0),
+            nav_frame: Cell::new(u64::MAX),
             side_collapsed: false,
             fullscreen: false,
             mark_dirty_flag: false,
@@ -790,6 +792,10 @@ impl App {
                 i.pointer.button_pressed(egui::PointerButton::Extra2) || (i.modifiers.alt && i.key_pressed(egui::Key::ArrowRight)),
             )
         });
+        if (back || fwd) && self.nav_frame.get() == ctx.cumulative_frame_nr() {
+            return;
+        }
+        self.nav_frame.set(ctx.cumulative_frame_nr());
         if back {
             self.push(Act::Back);
         }

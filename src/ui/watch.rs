@@ -121,7 +121,7 @@ impl App {
                     }
                     // viewers + status text
                     if self.settings.viewer_overlay && !w.vod && !show_ctl {
-                        pill(ui, rect.right_top() + Vec2::new(-90.0, 12.0), &format!("{}명 시청", fmt_num(w.viewers)), 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false);
+                        { let t = format!("{}명 시청", fmt_num(w.viewers)); let wd = text_width(ui, &t, norm(13.0)) + 24.0; pill(ui, rect.right_top() + Vec2::new(-wd, 12.0), &t, 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false); }
                     }
                     if let Some((t, c)) = overlay_txt {
                         let y = if show_ctl { 60.0 } else { 12.0 };
@@ -152,7 +152,7 @@ impl App {
                         fit_text(ui, rect.left_top() + Vec2::new(18.0, 14.0), &w.title, bold(16.0), Color32::WHITE, rect.width() - 160.0);
                         fit_text(ui, rect.left_top() + Vec2::new(18.0, 36.0), &w.name, norm(13.0), with_alpha(Color32::WHITE, 200), rect.width() - 160.0);
                         if !w.vod {
-                            pill(ui, rect.right_top() + Vec2::new(-90.0, 14.0), &format!("{}명 시청", fmt_num(w.viewers)), 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false);
+                            { let t = format!("{}명 시청", fmt_num(w.viewers)); let wd = text_width(ui, &t, norm(13.0)) + 24.0; pill(ui, rect.right_top() + Vec2::new(-wd, 14.0), &t, 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false); }
                         }
                         gradient_v(ui, Rect::from_min_max(Pos2::new(rect.left(), rect.bottom() - 96.0), rect.right_bottom()), with_alpha(Color32::BLACK, 0), with_alpha(Color32::BLACK, 190));
                         // seek bar (VOD)

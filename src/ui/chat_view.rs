@@ -52,7 +52,7 @@ impl App {
                     egui::Frame::new().fill(FIELD).corner_radius(20.0).inner_margin(egui::Margin::symmetric(14, 4)).show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let hint = if logged { "채팅을 입력해 주세요" } else { "로그인 후 채팅할 수 있어요" };
-                            let r = ui.add(egui::TextEdit::singleline(&mut w.input).frame(egui::Frame::NONE).desired_width(ui.available_width() - 64.0).hint_text(egui::RichText::new(hint).color(DIM)).margin(egui::Margin::symmetric(0, 8)));
+                            let r = ui.add(egui::TextEdit::singleline(&mut w.input).frame(egui::Frame::NONE).desired_width(ui.available_width() - 64.0).hint_text(egui::RichText::new(hint).color(DIM)).margin(egui::Margin::symmetric(0, 8)).vertical_align(egui::Align::Center));
                             let (br, _) = ui.allocate_exact_size(Vec2::new(54.0, 30.0), Sense::hover());
                             let send_click = chip_btn(ui, br, "전송", if w.input.trim().is_empty() { DIM } else { Color32::BLACK }, if w.input.trim().is_empty() { HOVER } else { GREEN }, 13.0, true).clicked();
                             let send = send_click || (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
