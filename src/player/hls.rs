@@ -219,6 +219,13 @@ pub fn parse_master(text: &str, master_url: &str) -> Vec<Variant> {
             pending = Some(a);
         } else if !line.is_empty() && !line.starts_with('#') {
             if let Some(a) = pending.take() {
+                // Only H.264 is decodable here; skip HEVC/AV1/VP9 renditions.
+                if let Some(c) = attr(a, "CODECS") {
+                    let c = c.to_ascii_lowercase();
+                    if c.contains("hvc1") || c.contains("hev1") || c.contains("av01") || c.contains("vp09") || c.contains("vp9") {
+                        continue;
+                    }
+                }
                 let url = join_url(master_url, line);
                 let bandwidth = attr(a, "BANDWIDTH").and_then(|v| v.parse().ok()).unwrap_or(0);
                 let (width, height) = attr(a, "RESOLUTION")

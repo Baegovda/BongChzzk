@@ -2,6 +2,7 @@
 API: `Player::new(hw)`, `install_wgpu(&RenderState)` (call once from `CreationContext`; without it paint falls back to CPU NV12->RGBA), `play_hls(url)`, `stop()`, `set_volume`, `set_quality(Some("720p")|None)`, `status()`, `needs_refresh()`, `paint(ui, rect)`. Test: `cargo run --release --example play -- <channelId> [--sw] [--quality 720p] [--switch 20:720p] [--seconds N] [--url m3u8]`; logs with `BONGCHZZK_PLAYER_LOG=1`.
 Threads: fetch (playlist+segments+demux) -> vq/aq -> video MFT / audio MFT -> frames queue / PCM queue -> cpal callback (master clock) ; UI `paint` picks frames by clock.
 - URL join: strip the base query first (Chzzk master query has '/'); chunklist URI starts with `hdntl=...` path segment.
+- Master may list an HEVC (hvc1) 1080p variant first: parse_master skips hvc1/hev1/av01/vp09 (mp4 demux only knows avc1/avc3; an HEVC init has no video track -> stuck in Loading with audio only).
 - Segments are muxed A+V fMP4 with several moof/mdat pairs (+emsg); trun data offsets are relative to moof (default-base-is-moof).
 - Timeline: own seconds timeline; remapped to be continuous on EXT-X-DISCONTINUITY, init change (quality switch; raw ts differ ~2 s between variants) or >1 s gap.
 - DXVA: D3D11 device + MFCreateDXGIDeviceManager + MFT_MESSAGE_SET_D3D_MANAGER; hw_active = output buffer is IMFDXGIBuffer; readback via IMF2DBuffer::Lock2D (Y plane height = coded height, e.g. 1088).

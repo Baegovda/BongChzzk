@@ -665,6 +665,9 @@ fn fetch_loop(sh: Arc<Shared>, master_url: String) {
                 match http.get(&mu).map_err(|e| e.to_string()).and_then(|b| mp4::parse_init(&b)) {
                     Ok(i) => {
                         plog!("init: video {:?} audio {:?}", i.video.as_ref().map(|v| (v.width, v.height)), i.audio.as_ref().map(|a| (a.sample_rate, a.channels)));
+                        if i.video.is_none() {
+                            plog!("init has no H.264 video track (HEVC/AV1 variant?): video cannot be decoded");
+                        }
                         if let Some(v) = &i.video {
                             let mut st = sh.st.lock().unwrap();
                             st.width = v.width;
