@@ -31,6 +31,9 @@ fn main() -> eframe::Result<()> {
     if let Some((x, y)) = pair("--pos") {
         vp = vp.with_position([x, y]);
     }
+    if args.iter().any(|a| a == "--maximized") {
+        vp = vp.with_maximized(true);
+    }
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Wgpu,
         viewport: vp,

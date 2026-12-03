@@ -30,9 +30,9 @@ try {
   if ((Get-Item $built).LastWriteTime -lt (Get-Item "$src\src\ui\mod.rs").LastWriteTime) { throw 'built exe is older than source (stale build)' }
   # remember where the old window was, so the new one opens in the same place
   $posArgs = ''
-  Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out RECT r); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }' -EA SilentlyContinue
+  Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out RECT r); [DllImport("user32.dll")] public static extern bool IsZoomed(System.IntPtr h); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }' -EA SilentlyContinue
   $old = Get-Process BongChzzk -EA SilentlyContinue | Where-Object { $_.Path -eq "$inst\BongChzzk.exe" -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-  if ($old) { $rc = New-Object W.U+RECT; if ([W.U]::GetWindowRect($old.MainWindowHandle, [ref]$rc) -and $rc.L -gt -30000) { $posArgs = " --pos $($rc.L),$($rc.T) --size $($rc.R-$rc.L),$($rc.B-$rc.T)" } }
+  if ($old) { $rc = New-Object W.U+RECT; if ([W.U]::GetWindowRect($old.MainWindowHandle, [ref]$rc) -and $rc.L -gt -30000) { $posArgs = " --pos $($rc.L),$($rc.T) --size $($rc.R-$rc.L),$($rc.B-$rc.T)"; Add-Type -AssemblyName System.Windows.Forms; $wa = [System.Windows.Forms.Screen]::FromHandle($old.MainWindowHandle).WorkingArea; if ([W.U]::IsZoomed($old.MainWindowHandle) -or (($rc.R-$rc.L) -ge $wa.Width -and ($rc.B-$rc.T) -ge $wa.Height)) { $posArgs = " --pos $($wa.X),$($wa.Y) --size 1280,720 --maximized" } } }
   Get-Process BongChzzk -EA SilentlyContinue | Where-Object { $_.Path -eq "$inst\BongChzzk.exe" } | ForEach-Object { $_.Kill(); $_.WaitForExit(5000) | Out-Null }
   New-Item -ItemType Directory -Force "$inst\backup" | Out-Null
   if (Test-Path "$inst\BongChzzk.exe") { Copy-Item "$inst\BongChzzk.exe" "$inst\backup\BongChzzk-$(Get-Date -f yyyyMMdd-HHmmss).exe" }
