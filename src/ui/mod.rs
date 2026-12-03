@@ -188,6 +188,7 @@ pub struct App {
     watch: Option<Watch>,
     hw_accel: bool,
     chat_open: bool,
+    wide: bool,
     chat_width: f32,
     chat_font: f32,
     login: Arc<login::Store>,
@@ -260,6 +261,7 @@ impl App {
             watch: None,
             hw_accel: settings.hw_accel,
             chat_open: true,
+            wide: settings.auto_wide,
             chat_width: settings.chat_panel_width,
             chat_font: if settings.chat_font_size == 0 { 14.0 } else { settings.chat_font_size as f32 },
             login: login0,
@@ -406,7 +408,17 @@ impl App {
                 }
                 self.categories = Load::Loading;
                 self.spawn(ctx, |c, tx| {
-                    let r = c.categories(60, &Vec::new()).map(|p| p.data).map_err(|e| e.to_string());
+                    // the API allows at most 50 per page: take two pages
+                    let r = c.categories(50, &Vec::new()).map(|p| {
+                        let next = p.next_params();
+                        let mut d = p.data;
+                        if !next.is_empty() {
+                            if let Ok(p2) = c.categories(50, &next) {
+                                d.extend(p2.data);
+                            }
+                        }
+                        d
+                    }).map_err(|e| e.to_string());
                     let _ = tx.send(Msg::Categories(r));
                 });
             }
@@ -935,11 +947,9 @@ impl eframe::App for App {
         if self.fullscreen && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.push(Act::Fullscreen(false));
         }
-        if !(self.fullscreen && watching) {
+        if !(self.fullscreen && watching) && !(watching && self.wide) {
             self.header(ui);
-            if !watching {
-                self.sidebar(ui);
-            }
+            self.sidebar(ui);
         }
         if watching {
             self.watch_page(ui);

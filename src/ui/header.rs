@@ -14,6 +14,15 @@ impl App {
                 let full = ui.max_rect();
                 let cy = full.center().y;
                 let mut x = full.left();
+                // empty header area drags the window; double click maximizes
+                let drag = ui.interact(full, ui.scope_id().with("drag"), Sense::click_and_drag());
+                if drag.drag_started() {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
+                if drag.double_clicked() {
+                    let m = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!m));
+                }
                 let btn = |x: f32| Rect::from_center_size(Pos2::new(x + 18.0, cy), Vec2::splat(36.0));
                 if !watching {
                     if icon_btn(ui, btn(x), Icon::Menu, true, "메뉴 접기·펴기").clicked() {
@@ -43,6 +52,33 @@ impl App {
 
                 // right side (measured from the right edge)
                 let mut rx = full.right();
+                // window buttons (minimize, maximize, close)
+                for (i, kind) in [0usize, 1, 2].iter().enumerate() {
+                    let r = Rect::from_min_size(Pos2::new(rx - 40.0 * (i as f32 + 1.0), full.top()), Vec2::new(40.0, 52.0));
+                    let resp = ui.interact(r, ui.scope_id().with(("winbtn", *kind)), Sense::click());
+                    if resp.hovered() {
+                        ui.painter().rect_filled(r, 0.0, if *kind == 0 { Color32::from_rgb(196, 43, 28) } else { with_alpha(Color32::WHITE, 28) });
+                    }
+                    let c = r.center();
+                    let st = egui::Stroke::new(1.3, TEXT);
+                    match kind {
+                        2 => { ui.painter().line_segment([c + Vec2::new(-5.0, 0.0), c + Vec2::new(5.0, 0.0)], st); }
+                        1 => { ui.painter().rect_stroke(Rect::from_center_size(c, Vec2::splat(10.0)), 0.0, st, egui::StrokeKind::Inside); }
+                        _ => {
+                            ui.painter().line_segment([c + Vec2::new(-5.0, -5.0), c + Vec2::new(5.0, 5.0)], st);
+                            ui.painter().line_segment([c + Vec2::new(-5.0, 5.0), c + Vec2::new(5.0, -5.0)], st);
+                        }
+                    }
+                    if resp.clicked() {
+                        let cmd = match kind {
+                            2 => egui::ViewportCommand::Minimized(true),
+                            1 => egui::ViewportCommand::Maximized(!ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false))),
+                            _ => egui::ViewportCommand::Close,
+                        };
+                        ui.ctx().send_viewport_cmd(cmd);
+                    }
+                }
+                rx -= 126.0;
                 let set = Rect::from_min_size(Pos2::new(rx - 64.0, cy - 16.0), Vec2::new(64.0, 32.0));
                 if chip_btn(ui, set, "설정", TEXT, FIELD, 13.0, false).clicked() {
                     self.push(Act::Nav(Screen::Tab(Tab::Settings)));

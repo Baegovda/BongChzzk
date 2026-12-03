@@ -249,11 +249,10 @@ impl App {
                 }
             }
             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-            if live && resp.clicked() {
-                let li = f.live_info.clone().unwrap_or_default();
+            let resp = if live { resp } else { resp.on_hover_text(format!("{name} (방송 안 해요)")) };
+            if resp.clicked() {
+                let li = if live { f.live_info.clone().unwrap_or_default() } else { Default::default() };
                 nav = Some(Screen::Live { id: f.channel_id.clone(), name: name.to_string(), title: li.live_title, viewers: li.concurrent_user_count });
-            } else if !live {
-                resp.on_hover_text(format!("{name} (방송 안 해요)"));
             }
         }
         if let Some(s) = nav {

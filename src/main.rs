@@ -21,7 +21,8 @@ fn main() -> eframe::Result<()> {
     let mut vp = eframe::egui::ViewportBuilder::default()
         .with_inner_size([1360.0, 800.0])
         .with_min_inner_size([760.0, 480.0])
-        .with_title("BongChzzk");
+        .with_title("BongChzzk")
+        .with_decorations(false);
     if let Some((w, h)) = pair("--size") {
         vp = vp.with_inner_size([w.max(760.0), h.max(480.0)]);
     }

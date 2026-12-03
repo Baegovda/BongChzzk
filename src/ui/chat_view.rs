@@ -12,10 +12,12 @@ impl App {
         let chat_font = self.chat_font;
         let chat_open = &mut self.chat_open;
         let font_ref = &mut self.chat_font;
+        // never let chat take more than 40% of the window
+        let max_w = (ui_root.ctx().content_rect().width() * 0.4).clamp(260.0, 700.0);
         let resp = egui::Panel::right("chat")
             .resizable(true)
-            .default_size(self.chat_width)
-            .size_range(260.0..=700.0)
+            .default_size(self.chat_width.min(max_w))
+            .size_range(260.0..=max_w)
             .show_separator_line(true)
             .frame(egui::Frame::new().fill(PANEL))
             .show(ui_root, |ui| {

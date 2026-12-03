@@ -189,6 +189,7 @@ pub enum Icon {
     ChevRight,
     ChevLeft,
     Chat,
+    Wide,
 }
 
 pub fn draw_icon(ui: &Ui, kind: Icon, c: Pos2, s: f32, col: Color32) {
@@ -311,6 +312,10 @@ pub fn draw_icon(ui: &Ui, kind: Icon, c: Pos2, s: f32, col: Color32) {
         Icon::ChevLeft => {
             line(pt(0.3, -0.7), pt(-0.4, 0.0));
             line(pt(-0.4, 0.0), pt(0.3, 0.7));
+        }
+        Icon::Wide => {
+            p.rect_stroke(Rect::from_min_max(pt(-0.95, -0.6), pt(0.95, 0.6)), 3.0, st, egui::StrokeKind::Inside);
+            p.rect_filled(Rect::from_min_max(pt(-0.55, -0.25), pt(0.55, 0.25)), 1.0, col);
         }
         Icon::Chat => {
             p.rect_stroke(Rect::from_min_max(pt(-0.9, -0.75), pt(0.9, 0.45)), 4.0, st, egui::StrokeKind::Inside);

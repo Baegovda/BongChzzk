@@ -42,7 +42,7 @@ impl App {
         let recs = &self.recs;
         egui::CentralPanel::default().frame(egui::Frame::new().fill(if fs { Color32::BLACK } else { BG })).show(ui_root, |ui| {
             let avail = ui.available_size();
-            let ph = if fs { avail.y } else { (avail.x * 9.0 / 16.0).min((avail.y - 260.0).max(260.0)) };
+            let ph = if fs || self.wide { avail.y } else { (avail.x * 9.0 / 16.0).min((avail.y - 260.0).max(260.0)) };
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .scroll_bar_visibility(if fs { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded })
@@ -124,7 +124,8 @@ impl App {
                     }
                     // viewers + status text
                     if self.settings.viewer_overlay && !w.vod && !show_ctl {
-                        { let t = format!("{}명 시청", fmt_num(w.viewers)); let wd = text_width(ui, &t, norm(13.0)) + 24.0; pill(ui, rect.right_top() + Vec2::new(-wd, 12.0), &t, 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false); }
+                        { let t = format!("{}명", fmt_num(w.viewers)); pill(ui, rect.left_top() + Vec2::new(6.0, 8.0), &t, 11.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false); }
+                        { let q = st.quality.clone().unwrap_or_default(); if !q.is_empty() { let lr = Rect::from_min_size(Pos2::new(rect.right() - 54.0, rect.top() + 8.0), Vec2::new(46.0, 18.0)); ui.painter().rect_filled(lr, 3.0, RED); ui.painter().text(lr.center(), Align2::CENTER_CENTER, q, bold(10.5), Color32::WHITE); } }
                     }
                     if let Some((t, c)) = overlay_txt {
                         let y = if show_ctl { 60.0 } else { 12.0 };
@@ -157,10 +158,26 @@ impl App {
                     if show_ctl {
                         // top gradient with title
                         gradient_v(ui, Rect::from_min_size(rect.min, Vec2::new(rect.width(), 74.0)), with_alpha(Color32::BLACK, 170), with_alpha(Color32::BLACK, 0));
-                        fit_text(ui, rect.left_top() + Vec2::new(18.0, 14.0), &w.title, bold(16.0), Color32::WHITE, rect.width() - 160.0);
-                        fit_text(ui, rect.left_top() + Vec2::new(18.0, 36.0), &w.name, norm(13.0), with_alpha(Color32::WHITE, 200), rect.width() - 160.0);
+                        let tx = if w.vod { 18.0 } else { 62.0 };
                         if !w.vod {
-                            { let t = format!("{}명 시청", fmt_num(w.viewers)); let wd = text_width(ui, &t, norm(13.0)) + 24.0; pill(ui, rect.right_top() + Vec2::new(-wd, 14.0), &t, 13.0, Color32::WHITE, with_alpha(Color32::BLACK, 150), false); }
+                            let c = rect.left_top() + Vec2::new(34.0, 30.0);
+                            ui.painter().circle_filled(c, 20.0, Color32::from_gray(50));
+                            ui.painter().circle_stroke(c, 20.0, egui::Stroke::new(1.5, Color32::from_gray(90)));
+                            let lr = Rect::from_center_size(c + Vec2::new(0.0, 19.0), Vec2::new(26.0, 12.0));
+                            ui.painter().rect_filled(lr, 3.0, RED);
+                            ui.painter().text(lr.center(), Align2::CENTER_CENTER, "LIVE", bold(9.0), Color32::WHITE);
+                        }
+                        fit_text(ui, rect.left_top() + Vec2::new(tx, 12.0), &w.title, bold(14.0), Color32::WHITE, rect.width() - 220.0);
+                        fit_text(ui, rect.left_top() + Vec2::new(tx, 34.0), &w.name, bold(13.0), Color32::WHITE, rect.width() - 220.0);
+                        if !w.vod {
+                            let t = format!("{}명 시청 중", fmt_num(w.viewers));
+                            ui.painter().text(rect.left_top() + Vec2::new(tx, 54.0), Align2::LEFT_CENTER, t, norm(11.5), with_alpha(Color32::WHITE, 190));
+                            let q = st.quality.clone().unwrap_or_else(|| "자동".into());
+                            let wd = text_width(ui, &q, norm(11.0)) + 16.0;
+                            ui.painter().text(Pos2::new(rect.right() - 16.0 - wd / 2.0, rect.top() + 10.0), Align2::CENTER_CENTER, q, norm(10.5), with_alpha(Color32::WHITE, 200));
+                            let lr = Rect::from_min_size(Pos2::new(rect.right() - 16.0 - 48.0, rect.top() + 18.0), Vec2::new(48.0, 20.0));
+                            ui.painter().rect_filled(lr, 4.0, RED);
+                            ui.painter().text(lr.center(), Align2::CENTER_CENTER, "LIVE", bold(12.0), Color32::WHITE);
                         }
                         gradient_v(ui, Rect::from_min_max(Pos2::new(rect.left(), rect.bottom() - 96.0), rect.right_bottom()), with_alpha(Color32::BLACK, 0), with_alpha(Color32::BLACK, 190));
                         // seek bar (VOD)
@@ -226,8 +243,10 @@ impl App {
                             let t = format!("{} / {}", fmt_dur(st.position as i64), fmt_dur(st.duration as i64));
                             ui.painter().text(Pos2::new(x, by), Align2::LEFT_CENTER, t, norm(13.0), Color32::WHITE);
                         } else {
-                            ui.painter().circle_filled(Pos2::new(x + 5.0, by), 4.5, RED);
-                            ui.painter().text(Pos2::new(x + 16.0, by), Align2::LEFT_CENTER, "LIVE", bold(13.0), Color32::WHITE);
+                            let lw = ui.painter().text(Pos2::new(x, by), Align2::LEFT_CENTER, "실시간", norm(12.5), Color32::WHITE).width();
+                            ui.painter().circle_filled(Pos2::new(x + lw + 8.0, by), 3.0, RED);
+                            ui.painter().line_segment([Pos2::new(rect.left(), rect.bottom() - 44.0), Pos2::new(rect.right(), rect.bottom() - 44.0)], egui::Stroke::new(2.0, GREEN));
+                            let x = x + 24.0;
                             if self.settings.log_power_count {
                                 if let Some(a) = self.log_amount {
                                     ui.painter().text(Pos2::new(x + 66.0, by), Align2::LEFT_CENTER, format!("통나무 {a}"), norm(12.5), with_alpha(Color32::WHITE, 200));
@@ -241,42 +260,44 @@ impl App {
                             toggle_fs = true;
                         }
                         rx -= 46.0;
-                        if !w.vod && !fs {
+                        if !fs {
                             let cr = Rect::from_center_size(Pos2::new(rx - 18.0, by), Vec2::splat(40.0));
-                            if icon_btn(ui, cr, Icon::Chat, true, if self.chat_open { "채팅 접기" } else { "채팅 펴기" }).clicked() {
-                                self.chat_open = !self.chat_open;
+                            if icon_btn(ui, cr, Icon::Wide, true, if self.wide { "좁은 화면" } else { "넓은 화면" }).clicked() {
+                                self.wide = !self.wide;
                             }
                             rx -= 46.0;
                         }
-                        let hwr = Rect::from_min_size(Pos2::new(rx - 118.0, by - 14.0), Vec2::new(118.0, 28.0));
-                        let hw_t = if self.hw_accel { "하드웨어 가속 켬" } else { "하드웨어 가속 끔" };
-                        if chip_btn(ui, hwr, hw_t, if self.hw_accel { GREEN } else { Color32::WHITE }, with_alpha(Color32::BLACK, 120), 12.0, false).clicked() {
-                            self.hw_accel = !self.hw_accel;
-                            self.mark_dirty_flag = true;
-                            restart = true;
-                        }
-                        rx -= 128.0;
-                        let cr = Rect::from_min_size(Pos2::new(rx - 92.0, by - 16.0), Vec2::new(92.0, 32.0));
-                        ui.scope_builder(egui::UiBuilder::new().max_rect(cr).layout(Layout::left_to_right(Align::Center)), |ui| {
+                        let gr = Rect::from_center_size(Pos2::new(rx - 18.0, by), Vec2::splat(40.0));
+                        let gresp = icon_btn(ui, gr, Icon::Gear, true, "설정");
+                        egui::Popup::menu(&gresp).align(egui::RectAlign::TOP_END).show(|ui| {
+                            ui.set_min_width(220.0);
                             if w.vod {
-                                egui::ComboBox::from_id_salt("speed").width(70.0).selected_text(format!("{}x", st.speed)).show_ui(ui, |ui| {
-                                    for sp in [0.5f32, 0.75, 1.0, 1.25, 1.5, 2.0] {
-                                        if ui.selectable_label(false, format!("{sp}x")).clicked() {
-                                            w.player.set_speed(sp);
-                                        }
+                                ui.label("재생 속도");
+                                for sp in [0.5f32, 0.75, 1.0, 1.25, 1.5, 2.0] {
+                                    if ui.selectable_label((st.speed - sp).abs() < 0.01, format!("{sp}x")).clicked() {
+                                        w.player.set_speed(sp);
                                     }
-                                });
+                                }
                             } else {
-                                egui::ComboBox::from_id_salt("quality").width(70.0).selected_text(st.quality.clone().unwrap_or_else(|| "자동".into())).show_ui(ui, |ui| {
-                                    if ui.selectable_label(false, "자동(최고)").clicked() {
-                                        w.player.set_quality(None);
+                                ui.label("해상도");
+                                if ui.selectable_label(st.quality.is_none(), "자동(최고)").clicked() {
+                                    w.player.set_quality(None);
+                                }
+                                for v in &st.variants {
+                                    if ui.selectable_label(st.quality.as_deref() == Some(v.name.as_str()), &v.name).clicked() {
+                                        w.player.set_quality(Some(v.name.clone()));
                                     }
-                                    for v in &st.variants {
-                                        if ui.selectable_label(false, &v.name).clicked() {
-                                            w.player.set_quality(Some(v.name.clone()));
-                                        }
-                                    }
-                                });
+                                }
+                            }
+                            ui.separator();
+                            if ui.checkbox(&mut self.settings.vivid, "선명한 화면").changed() {
+                                self.mark_dirty_flag = true;
+                            }
+                            let mut hw = self.hw_accel;
+                            if ui.checkbox(&mut hw, "하드웨어 가속").changed() {
+                                self.hw_accel = hw;
+                                self.mark_dirty_flag = true;
+                                restart = true;
                             }
                         });
                     }
