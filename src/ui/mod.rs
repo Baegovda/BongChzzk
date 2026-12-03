@@ -554,6 +554,7 @@ impl App {
                     if on {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                     }
+                    crate::winfs::request(on);
                 }
                 Act::RestartWatch => {
                     if let Some(w) = &self.watch {
@@ -949,6 +950,11 @@ impl eframe::App for App {
         if was_fs && !self.fullscreen {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal));
+            crate::winfs::request(false);
+        }
+        crate::winfs::tick();
+        if crate::winfs::busy() {
+            ctx.request_repaint();
         }
         if self.fullscreen && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.push(Act::Fullscreen(false));

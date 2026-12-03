@@ -9,6 +9,7 @@ mod ui;
 mod tray;
 mod notify;
 mod watcher;
+mod winfs;
 
 fn main() -> eframe::Result<()> {
     // `--pos x,y` / `--size w,h`: open where the previous window was (deploy script passes them).
@@ -42,6 +43,7 @@ fn main() -> eframe::Result<()> {
             if let Some(rs) = cc.wgpu_render_state.as_ref() {
                 player::Player::install_wgpu(rs);
             }
+            winfs::set_main(cc);
             Ok(Box::new(ui::App::new(cc)))
         }),
     )

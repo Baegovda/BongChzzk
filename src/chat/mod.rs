@@ -256,7 +256,7 @@ fn session(
         let _ = tx.send(ChatEvent::Error("로그인 정보를 확인하지 못했어요. 채팅이 안 보내질 수 있어요.".into()));
     }
     let (mut ws, _) = tungstenite::connect(server_url(cid).as_str()).map_err(|e| format!("ws connect: {e}"))?;
-    set_timeout(&mut ws, Duration::from_millis(500));
+    set_timeout(&mut ws, Duration::from_millis(100));
     let connect = json!({
         "ver": "3", "cmd": CMD_CONNECT, "svcid": "game", "cid": cid, "tid": next_tid(tid),
         "bdy": {
@@ -271,6 +271,8 @@ fn session(
     let mut sid: Option<String> = None;
     // messages we sent: (text, sent at, acked). Shown locally if the server never echoes them back.
     let mut pending: Vec<(String, Instant, bool)> = Vec::new();
+    // our messages already shown locally: suppress the server's echo of them for a while
+    let mut shown: Vec<(String, Instant)> = Vec::new();
     let mut last_rx = Instant::now();
     let mut last_ping = Instant::now();
     loop {
@@ -296,11 +298,12 @@ fn session(
                 let _ = tx.send(ChatEvent::Error("아직 채팅에 연결되지 않아서 못 보냈어요".into()));
             }
         }
-        // our own messages: show them if the server did not echo them back
+        // our own messages: show them as soon as the server acks them (its later echo is skipped)
         let mut i = 0;
         while i < pending.len() {
             let (ref text, at, acked) = pending[i];
-            if acked && at.elapsed() > Duration::from_millis(2500) {
+            if acked {
+                shown.push((text.clone(), Instant::now()));
                 let sender = Sender_ { user_id: uid.clone().unwrap_or_default(), nickname: if my_nick.is_empty() { "나".into() } else { my_nick.clone() }, ..Default::default() };
                 let _ = tx.send(ChatEvent::Message { sender, text: text.clone(), emojis: HashMap::new(), time: now_ms(), recent: false });
                 pending.remove(i);
@@ -358,6 +361,11 @@ fn session(
                         for m in v["bdy"].as_array().into_iter().flatten() {
                             if uid.is_some() && m["uid"].as_str() == uid.as_deref() {
                                 let t = m["msg"].as_str().or_else(|| m["content"].as_str()).unwrap_or("");
+                                shown.retain(|(_, at)| at.elapsed() < Duration::from_secs(15));
+                                if let Some(p) = shown.iter().position(|(st, _)| st == t) {
+                                    shown.remove(p);
+                                    continue; // already on screen
+                                }
                                 if let Some(p) = pending.iter().position(|(pt, _, _)| pt == t) {
                                     pending.remove(p);
                                 }
