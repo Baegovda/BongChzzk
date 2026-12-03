@@ -549,6 +549,11 @@ impl App {
                 Act::Fullscreen(on) => {
                     self.fullscreen = on;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
+                    // topmost while fullscreen so the Windows taskbar stays hidden
+                    ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(if on { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal }));
+                    if on {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    }
                 }
                 Act::RestartWatch => {
                     if let Some(w) = &self.watch {
@@ -943,6 +948,7 @@ impl eframe::App for App {
         }
         if was_fs && !self.fullscreen {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal));
         }
         if self.fullscreen && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.push(Act::Fullscreen(false));

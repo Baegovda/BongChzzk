@@ -22,7 +22,8 @@ fn main() -> eframe::Result<()> {
         .with_inner_size([1360.0, 800.0])
         .with_min_inner_size([760.0, 480.0])
         .with_title("BongChzzk")
-        .with_decorations(false);
+        .with_decorations(false)
+        .with_icon(eframe::egui::IconData { rgba: tray::icon_rgba(64), width: 64, height: 64 });
     if let Some((w, h)) = pair("--size") {
         vp = vp.with_inner_size([w.max(760.0), h.max(480.0)]);
     }
