@@ -19,3 +19,4 @@ Demo: `cargo run --example chat_cli -- <chatChannelId> [secs]` (env `NID_AUT`/`N
 - cmd 94010 pin/notice: parser is a GUESS (not seen live) -> `Pin`. Unknown cmds surface as `Raw`.
 - cmd 3101 send (UNTESTED, no cookies): `bdy {msg, msgTypeCode:1, msgTime, extras: JSON string {chatType:"STREAMING", emojis:"", osType:"PC", streamingChannelId}}`, needs `auth:"SEND"` connect with `uid` from `GET comm-api.game.naver.com/nng_main/v1/user/getUserStatus` (`content.userIdHash`; endpoint untested). Ack 13101, `retCode != 0` -> `ChatEvent::Error`.
 - To send an emoji, extras.emojis must map name->url (not implemented).
+- Send: extras carry extraToken (from access-token) and emojis:{} like the web client. Own messages not echoed by the server within 2.5 s after a good ack are shown locally; send errors (13101 retCode, no ack in 8 s, no uid) show as red lines in chat.

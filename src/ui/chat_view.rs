@@ -126,6 +126,9 @@ fn chat_line(ui: &mut egui::Ui, ev: &ChatEvent, font: f32) {
         ChatEvent::Notice(t) => {
             ui.label(egui::RichText::new(t).size(font - 1.0).color(DIM));
         }
+        ChatEvent::Error(e) => {
+            ui.label(egui::RichText::new(e).size(font - 1.0).color(Color32::from_rgb(255, 120, 120)));
+        }
         ChatEvent::Disconnected(e) => {
             ui.label(egui::RichText::new(format!("채팅 연결이 끊겼어요 ({e})")).size(font - 1.0).color(DIM));
         }

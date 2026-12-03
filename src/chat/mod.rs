@@ -134,9 +134,9 @@ impl ChatClient {
     /// Send a chat message. Requires login (auth cookies). UNTESTED live (no cookies available).
     pub fn send(&self, text: &str) -> Result<(), String> {
         if !self.logged_in {
-            return Err("login required to send chat".into());
+            return Err("로그인이 안 된 상태로 채팅에 연결됐어요. 방송을 다시 열어 주세요".into());
         }
-        self.out.send(Out::Send(text.to_string())).map_err(|_| "chat closed".to_string())
+        self.out.send(Out::Send(text.to_string())).map_err(|_| "채팅 연결이 닫혔어요".to_string())
     }
 
     pub fn close(&self) {
@@ -159,7 +159,8 @@ fn cookie(auth: &Option<ChatAuth>) -> Option<String> {
     auth.as_ref().map(|a| format!("NID_AUT={}; NID_SES={}", a.nid_aut, a.nid_ses))
 }
 
-fn fetch_token(cid: &str, auth: &Option<ChatAuth>) -> Result<(String, Option<String>), String> {
+/// (accessToken, extraToken, our uid hash, our nickname)
+fn fetch_token(cid: &str, auth: &Option<ChatAuth>) -> Result<(String, String, Option<String>, String), String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(10)))
         .build()
@@ -174,13 +175,13 @@ fn fetch_token(cid: &str, auth: &Option<ChatAuth>) -> Result<(String, Option<Str
     }
     let v: Value = req.call().map_err(|e| format!("token request: {e}"))?.body_mut().read_json().map_err(|e| format!("token json: {e}"))?;
     let tok = v["content"]["accessToken"].as_str().ok_or("no accessToken (login needed?)")?.to_string();
-    // Not logged in: uid is null. Logged in: uid comes from token request userIdHash (not in this response);
-    // fetched separately via user status.
-    let uid = if auth.is_some() { fetch_uid(&agent, auth) } else { None };
-    Ok((tok, uid))
+    let extra = v["content"]["extraToken"].as_str().unwrap_or("").to_string();
+    // Not logged in: uid is null. Logged in: uid = userIdHash from user status.
+    let (uid, nick) = if auth.is_some() { fetch_uid(&agent, auth).unwrap_or((None, String::new())) } else { (None, String::new()) };
+    Ok((tok, extra, uid, nick))
 }
 
-fn fetch_uid(agent: &ureq::Agent, auth: &Option<ChatAuth>) -> Option<String> {
+fn fetch_uid(agent: &ureq::Agent, auth: &Option<ChatAuth>) -> Option<(Option<String>, String)> {
     let mut req = agent
         .get("https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus")
         .header("User-Agent", UA);
@@ -188,7 +189,7 @@ fn fetch_uid(agent: &ureq::Agent, auth: &Option<ChatAuth>) -> Option<String> {
         req = req.header("Cookie", c);
     }
     let v: Value = req.call().ok()?.body_mut().read_json().ok()?;
-    v["content"]["userIdHash"].as_str().map(String::from)
+    Some((v["content"]["userIdHash"].as_str().map(String::from), v["content"]["nickname"].as_str().unwrap_or("").to_string()))
 }
 
 fn set_timeout(ws: &mut Ws, d: Duration) {
@@ -250,7 +251,10 @@ fn session(
     stop: &Arc<AtomicBool>,
     tid: &AtomicU64,
 ) -> Result<(), String> {
-    let (token, uid) = fetch_token(cid, auth)?;
+    let (token, extra_token, uid, my_nick) = fetch_token(cid, auth)?;
+    if auth.is_some() && uid.is_none() {
+        let _ = tx.send(ChatEvent::Error("로그인 정보를 확인하지 못했어요. 채팅이 안 보내질 수 있어요.".into()));
+    }
     let (mut ws, _) = tungstenite::connect(server_url(cid).as_str()).map_err(|e| format!("ws connect: {e}"))?;
     set_timeout(&mut ws, Duration::from_millis(500));
     let connect = json!({
@@ -265,6 +269,8 @@ fn session(
     ws.send(Message::text(connect.to_string())).map_err(|e| e.to_string())?;
 
     let mut sid: Option<String> = None;
+    // messages we sent: (text, sent at, acked). Shown locally if the server never echoes them back.
+    let mut pending: Vec<(String, Instant, bool)> = Vec::new();
     let mut last_rx = Instant::now();
     let mut last_ping = Instant::now();
     loop {
@@ -281,12 +287,28 @@ fn session(
                     "retry": false,
                     "bdy": {
                         "msg": text, "msgTypeCode": 1, "msgTime": now_ms(),
-                        "extras": json!({"chatType":"STREAMING","emojis":"","osType":"PC","streamingChannelId":cid}).to_string(),
+                        "extras": json!({"chatType":"STREAMING","emojis":{},"osType":"PC","extraToken":extra_token,"streamingChannelId":cid}).to_string(),
                     }
                 });
                 ws.send(Message::text(msg.to_string())).map_err(|e| e.to_string())?;
+                pending.push((text, Instant::now(), false));
             } else {
-                let _ = tx.send(ChatEvent::Error("not connected yet; message dropped".into()));
+                let _ = tx.send(ChatEvent::Error("아직 채팅에 연결되지 않아서 못 보냈어요".into()));
+            }
+        }
+        // our own messages: show them if the server did not echo them back
+        let mut i = 0;
+        while i < pending.len() {
+            let (ref text, at, acked) = pending[i];
+            if acked && at.elapsed() > Duration::from_millis(2500) {
+                let sender = Sender_ { user_id: uid.clone().unwrap_or_default(), nickname: if my_nick.is_empty() { "나".into() } else { my_nick.clone() }, ..Default::default() };
+                let _ = tx.send(ChatEvent::Message { sender, text: text.clone(), emojis: HashMap::new(), time: now_ms(), recent: false });
+                pending.remove(i);
+            } else if !acked && at.elapsed() > Duration::from_secs(8) {
+                let _ = tx.send(ChatEvent::Error(format!("채팅이 전달됐는지 확인하지 못했어요: {text}")));
+                pending.remove(i);
+            } else {
+                i += 1;
             }
         }
         // client keepalive: server also pings; we ping every 20s to detect dead sockets
@@ -334,6 +356,12 @@ fn session(
                     }
                     CMD_CHAT | CMD_DONATION => {
                         for m in v["bdy"].as_array().into_iter().flatten() {
+                            if uid.is_some() && m["uid"].as_str() == uid.as_deref() {
+                                let t = m["msg"].as_str().or_else(|| m["content"].as_str()).unwrap_or("");
+                                if let Some(p) = pending.iter().position(|(pt, _, _)| pt == t) {
+                                    pending.remove(p);
+                                }
+                            }
                             if let Some(e) = parse_chat(m, false) {
                                 if tx.send(e).is_err() {
                                     return Ok(());
@@ -343,7 +371,12 @@ fn session(
                     }
                     CMD_SEND_ACK => {
                         if v["retCode"].as_i64().unwrap_or(0) != 0 {
-                            let _ = tx.send(ChatEvent::Error(format!("send failed: {} {}", v["retCode"], v["retMsg"])));
+                            if !pending.is_empty() {
+                                pending.remove(0);
+                            }
+                            let _ = tx.send(ChatEvent::Error(format!("채팅을 못 보냈어요: {} ({})", v["retMsg"].as_str().unwrap_or(""), v["retCode"])));
+                        } else if let Some(p) = pending.iter_mut().find(|p| !p.2) {
+                            p.2 = true;
                         }
                     }
                     _ => {
