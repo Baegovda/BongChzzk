@@ -98,6 +98,13 @@ pub fn show(ui: &mut egui::Ui, s: &mut Settings, ctx: &mut SettingsCtx) -> bool 
         };
         ui.add_space(4.0);
 
+        egui::CollapsingHeader::new("윈도우").default_open(true).show(ui, |ui| {
+            let mut auto = crate::install::autostart_enabled();
+            if ui.checkbox(&mut auto, "윈도우를 켤 때 자동으로 시작 (트레이에 작게)").changed() {
+                crate::install::set_autostart(auto);
+            }
+        });
+
         egui::CollapsingHeader::new("화면·재생").default_open(true).show(ui, |ui| {
             ch |= check(ui, &mut s.hw_accel, "하드웨어 가속 (끄면 CPU로 그려요)");
             ch |= check(ui, &mut s.auto_play, "자동 재생");
