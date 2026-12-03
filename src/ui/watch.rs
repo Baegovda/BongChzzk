@@ -165,8 +165,8 @@ impl App {
                         let tx = if w.vod { 18.0 } else { 62.0 };
                         if !w.vod {
                             let c = rect.left_top() + Vec2::new(34.0, 30.0);
-                            ui.painter().circle_filled(c, 20.0, Color32::from_gray(50));
-                            ui.painter().circle_stroke(c, 20.0, egui::Stroke::new(1.5, Color32::from_gray(90)));
+                            avatar(ui, c, 38.0, w.avatar.as_deref(), &w.name);
+                            ui.painter().circle_stroke(c, 20.0, egui::Stroke::new(2.0, GREEN));
                             let lr = Rect::from_center_size(c + Vec2::new(0.0, 19.0), Vec2::new(26.0, 12.0));
                             ui.painter().rect_filled(lr, 3.0, RED);
                             ui.painter().text(lr.center(), Align2::CENTER_CENTER, "LIVE", bold(9.0), Color32::WHITE);
