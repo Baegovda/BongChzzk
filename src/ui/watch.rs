@@ -112,7 +112,11 @@ impl App {
                     if hovering && !popup {
                         ctx.request_repaint_after(Duration::from_millis(2900));
                     }
-                    let vr = ui.interact(rect, ui.scope_id().with("video_click"), Sense::click());
+                    let vr = ui.interact(rect, ui.scope_id().with("video_click"), Sense::click_and_drag());
+                    // dragging the video moves the window (the header is hidden in wide mode)
+                    if vr.drag_started() && !fs {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                    }
                     if vr.clicked() && w.vod {
                         w.player.set_paused(!w.player.is_paused());
                     }
