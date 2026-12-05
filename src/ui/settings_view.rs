@@ -100,7 +100,7 @@ pub fn show(ui: &mut egui::Ui, s: &mut Settings, ctx: &mut SettingsCtx) -> bool 
 
         egui::CollapsingHeader::new("윈도우").default_open(true).show(ui, |ui| {
             let mut auto = crate::install::autostart_enabled();
-            if ui.checkbox(&mut auto, "윈도우를 켤 때 자동으로 시작 (트레이에 작게)").changed() {
+            if ui.checkbox(&mut auto, "윈도우를 켤 때 자동으로 시작 (작업 표시줄에 작게)").changed() {
                 crate::install::set_autostart(auto);
             }
         });

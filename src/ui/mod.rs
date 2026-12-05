@@ -7,7 +7,6 @@ use crate::features::buffer_recovery as br;
 use crate::features::{self, logs, settings::Settings};
 use crate::login;
 use crate::player::Player;
-use crate::tray::{Tray, TrayEvent};
 use crate::watcher::{LiveStarted, Watcher};
 use eframe::egui;
 use std::cell::{Cell, RefCell};
@@ -155,6 +154,8 @@ pub(crate) struct Watch {
 }
 
 pub struct App {
+    first_frame_logged: bool,
+    data_marks: u8,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     client: Arc<api::Client>,
@@ -197,8 +198,6 @@ pub struct App {
     user_avatar: Option<String>,
     settings: Settings,
     settings_dirty: Option<std::time::Instant>,
-    tray: Option<Tray>,
-    tray_rx: Receiver<TrayEvent>,
     watcher: Watcher,
     live_rx: Receiver<LiveStarted>,
     interest_ids: Arc<Mutex<Vec<String>>>,
@@ -213,21 +212,26 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         theme::setup_fonts(&cc.egui_ctx);
+        crate::timing::mark("fonts");
         egui_extras::install_image_loaders(&cc.egui_ctx);
         theme::apply(&cc.egui_ctx);
         let (tx, rx) = channel();
         let settings = features::settings::load();
+        crate::timing::mark("settings");
         let interest_ids = Arc::new(Mutex::new(settings.interest.iter().map(|i| i.channel_id.clone()).collect::<Vec<_>>()));
         let client0 = Arc::new(api::Client::new(None));
-        let (tray, tray_rx) = Tray::start(cc.egui_ctx.clone());
         let (watcher, live_rx) = Watcher::start(client0, interest_ids.clone(), cc.egui_ctx.clone());
         let (toast_tx, toast_rx) = channel();
         crate::notify::set_click_sender(toast_tx);
         let log_target: Arc<Mutex<Option<(String, String)>>> = Arc::new(Mutex::new(None));
         let log_auto = Arc::new(std::sync::atomic::AtomicBool::new(settings.auto_log_power));
+        crate::timing::mark("watcher");
         let login0 = login::start(cc.egui_ctx.clone());
+        crate::timing::mark("login");
         start_log_worker(login0.clone(), log_target.clone(), log_auto.clone(), settings.log_history.clone(), tx.clone(), cc.egui_ctx.clone());
         let mut app = App {
+            first_frame_logged: false,
+            data_marks: 0,
             tx,
             rx,
             client: Arc::new(api::Client::new(None)),
@@ -270,8 +274,6 @@ impl App {
             user_avatar: None,
             settings,
             settings_dirty: None,
-            tray: Some(tray),
-            tray_rx,
             watcher,
             live_rx,
             interest_ids,
@@ -690,6 +692,10 @@ impl App {
     fn pump(&mut self, ctx: &egui::Context) {
         self.apply_login(ctx, true);
         while let Ok(m) = self.rx.try_recv() {
+            if self.data_marks < 6 {
+                self.data_marks += 1;
+                crate::timing::mark(&format!("data #{}", self.data_marks));
+            }
             match m {
                 Msg::User(r) => match r {
                     Ok(u) if u.logged_in => {
@@ -850,15 +856,6 @@ impl App {
     }
 
     fn handle_events(&mut self, ctx: &egui::Context) {
-        while let Ok(ev) = self.tray_rx.try_recv() {
-            match ev {
-                TrayEvent::Show => self.show_window(ctx),
-                TrayEvent::Quit => {
-                    self.quitting = true;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-            }
-        }
         // interest list -> watcher
         {
             let ids: Vec<String> = self.settings.interest.iter().map(|i| i.channel_id.clone()).collect();
@@ -936,9 +933,17 @@ pub(crate) fn live_screen(l: &LiveSummary) -> Screen {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        if !self.first_frame_logged {
+            self.first_frame_logged = true;
+            crate::timing::mark("first frame");
+        }
+        if ctx.input(|i| i.viewport().close_requested()) {
+            // closing the window ends the whole program at once (no tray): save, then exit the process
+            // so no worker thread (player, chat, watcher) can keep it alive.
+            self.settings.hw_accel = self.hw_accel;
+            self.settings.chat_panel_width = self.chat_width;
+            let _ = features::settings::save(&self.settings);
+            std::process::exit(0);
         }
         self.pump(&ctx);
         self.nav_keys(&ctx);
@@ -1023,3 +1028,4 @@ fn start_log_worker(
         }
     });
 }
+
