@@ -1,8 +1,9 @@
 //! Audio output (cpal) + the master clock.
 //!
 //! PCM chunks carry their timeline pts; the output callback consumes them (linear resampling to
-//! the device rate, optional speed-up for latency control) and publishes the media time that is
-//! audible right now. Video frames are presented against that clock.
+//! the device rate at normal speed, then a WSOLA time-stretcher so a speed change - live catch-up
+//! 1.08x or VOD 0.5-2x - keeps the voice pitch) and publishes the media time that is audible right
+//! now. Video frames are presented against that clock.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -25,6 +26,27 @@ struct Queue {
     gen: u64,
     /// Fractional frame position inside the front chunk.
     pos: f64,
+    st: Stretch,
+}
+
+/// WSOLA time-stretcher state (all in output channels / output rate).
+#[derive(Default)]
+struct Stretch {
+    ch: usize,
+    rate: u32,
+    /// resampled input at normal speed, interleaved
+    inb: Vec<f32>,
+    /// media time of inb frame 0
+    in_media0: f64,
+    /// nominal analysis position (frames into inb) of the next frame
+    ipos: f64,
+    /// start of the previous analysis frame
+    prev: Option<usize>,
+    /// overlap from the previous frame (H frames, interleaved)
+    tail: Vec<f32>,
+    /// ready output, interleaved; `out_media` = media time of its first frame
+    outq: VecDeque<f32>,
+    out_media: f64,
 }
 
 struct Clock {
@@ -109,6 +131,7 @@ impl AudioShared {
         let mut q = self.queue.lock().unwrap();
         q.chunks.clear();
         q.pos = 0.0;
+        q.st = Stretch::default();
         q.gen += 1;
         let mut c = self.clock.lock().unwrap();
         c.running = false;
@@ -147,33 +170,91 @@ impl AudioShared {
             return;
         }
         let mut q = self.queue.lock().unwrap();
-        let start_media = q.chunks.front().map(|c| c.pts + q.pos / c.rate.max(1) as f64);
+        let mut start_media: Option<f64> = None;
         let mut written = 0usize;
+        let n = ((out_rate as usize / 50).max(64)) & !1; // 20 ms analysis frame
+        let h = n / 2; // 10 ms hop
+        let d = (out_rate as usize / 200).max(8); // +-5 ms search
+        if q.st.ch != out_ch || q.st.rate != out_rate {
+            q.st = Stretch { ch: out_ch, rate: out_rate, tail: vec![0.0; h * out_ch], ..Default::default() };
+        }
         while written < frames {
-            let Some(c) = q.chunks.front() else { break };
-            let ch = c.channels.max(1) as usize;
-            let cframes = c.data.len() / ch;
-            let step = c.rate as f64 * speed / out_rate as f64;
-            let mut pos = q.pos;
-            while written < frames && (pos as usize) < cframes {
-                let i = pos as usize;
-                let f = (pos - i as f64) as f32;
-                let j = (i + 1).min(cframes - 1);
-                for oc in 0..out_ch {
-                    let sc = if ch == 1 { 0 } else { oc.min(ch - 1) };
-                    let a = c.data[i * ch + sc];
-                    let b = c.data[j * ch + sc];
-                    out[written * out_ch + oc] = (a + (b - a) * f) * vol;
+            // 1) hand out ready samples
+            if !q.st.outq.is_empty() {
+                if start_media.is_none() {
+                    start_media = Some(q.st.out_media);
                 }
-                written += 1;
-                pos += step;
+                let avail = q.st.outq.len() / out_ch;
+                let take = avail.min(frames - written);
+                for k in 0..take * out_ch {
+                    out[written * out_ch + k] = q.st.outq.pop_front().unwrap_or(0.0) * vol;
+                }
+                written += take;
+                q.st.out_media += take as f64 * speed / out_rate as f64;
+                continue;
             }
-            if (pos as usize) >= cframes {
-                let over = pos - cframes as f64;
-                q.chunks.pop_front();
-                q.pos = over.max(0.0);
-            } else {
-                q.pos = pos;
+            // 2) make one more hop; first make sure enough input is resampled
+            let need = q.st.ipos as usize + d + n + 1;
+            while q.st.inb.len() / out_ch < need {
+                if !pull_chunk(&mut q, out_ch, out_rate) {
+                    break;
+                }
+            }
+            let have = q.st.inb.len() / out_ch;
+            if have < need {
+                break; // ran dry
+            }
+            let st = &mut q.st;
+            let base = st.ipos as usize;
+            let mut start = base;
+            if (speed - 1.0).abs() > 1e-3 {
+                if let Some(p) = st.prev {
+                    // pick the offset whose start best continues the previous frame
+                    let nat = p + h;
+                    let len = h;
+                    if nat + len <= have {
+                        let lo = base.saturating_sub(d);
+                        let hi = (base + d).min(have - n);
+                        let mono = |i: usize| -> f32 { (0..out_ch).map(|c| st.inb[i * out_ch + c]).sum() };
+                        let mut best = f32::MIN;
+                        for cand in lo..=hi {
+                            let mut acc = 0.0f32;
+                            let mut t = 0;
+                            while t < len {
+                                acc += mono(nat + t) * mono(cand + t);
+                                t += 2;
+                            }
+                            if acc > best {
+                                best = acc;
+                                start = cand;
+                            }
+                        }
+                    }
+                }
+            }
+            // overlap-add with a periodic Hann window (sums to 1 at 50% overlap)
+            let hop_media = st.in_media0 + start as f64 / out_rate as f64;
+            for t in 0..n {
+                let w = 0.5 - 0.5 * (std::f32::consts::TAU * t as f32 / n as f32).cos();
+                for c in 0..out_ch {
+                    let v = st.inb[(start + t) * out_ch + c] * w;
+                    if t < h {
+                        st.outq.push_back(st.tail[t * out_ch + c] + v);
+                    } else {
+                        st.tail[(t - h) * out_ch + c] = v;
+                    }
+                }
+            }
+            st.out_media = hop_media;
+            st.prev = Some(start);
+            st.ipos += h as f64 * speed;
+            // forget input we no longer need
+            let keep_from = start.min((st.ipos as usize).saturating_sub(d));
+            if keep_from > out_rate as usize {
+                st.inb.drain(..keep_from * out_ch);
+                st.ipos -= keep_from as f64;
+                st.prev = Some(start - keep_from);
+                st.in_media0 += keep_from as f64 / out_rate as f64;
             }
         }
         drop(q);
@@ -280,4 +361,78 @@ fn open_stream(shared: Arc<AudioShared>) -> Result<cpal::Stream, String> {
     stream.play().map_err(|e| e.to_string())?;
     eprintln!("[player] audio out: {ch} ch @ {rate} Hz {fmt:?}");
     Ok(stream)
+}
+
+/// Resample the rest of the front chunk (normal speed) into the stretcher input. false = no chunk.
+fn pull_chunk(q: &mut Queue, out_ch: usize, out_rate: u32) -> bool {
+    let Some(c) = q.chunks.pop_front() else { return false };
+    let ch = c.channels.max(1) as usize;
+    let cframes = c.data.len() / ch;
+    let step = c.rate as f64 / out_rate as f64;
+    let mut pos = q.pos;
+    if q.st.inb.is_empty() {
+        q.st.in_media0 = c.pts + pos / c.rate.max(1) as f64;
+        q.st.ipos = 0.0;
+        q.st.prev = None;
+    }
+    while (pos as usize) < cframes {
+        let i = pos as usize;
+        let f = (pos - i as f64) as f32;
+        let j = (i + 1).min(cframes - 1);
+        for oc in 0..out_ch {
+            let sc = if ch == 1 { 0 } else { oc.min(ch - 1) };
+            let a = c.data[i * ch + sc];
+            let b = c.data[j * ch + sc];
+            q.st.inb.push(a + (b - a) * f);
+        }
+        pos += step;
+    }
+    q.pos = (pos - cframes as f64).max(0.0);
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(speed: f32, freq: f32) -> (f32, f32, f32) {
+        let a = AudioShared::new(1.0);
+        let rate = 48000u32;
+        let secs = 8usize;
+        let data: Vec<f32> = (0..rate as usize * secs)
+            .flat_map(|i| {
+                let v = (std::f32::consts::TAU * freq * i as f32 / rate as f32).sin() * 0.5;
+                [v, v]
+            })
+            .collect();
+        let g = a.gen();
+        for (k, ch) in data.chunks(2048 * 2).enumerate() {
+            a.push(Chunk { pts: k as f64 * 2048.0 / rate as f64, rate, channels: 2, data: ch.to_vec() }, g);
+        }
+        a.playing.store(true, Ordering::Relaxed);
+        a.set_speed(speed);
+        let mut out = Vec::new();
+        let mut buf = vec![0f32; 480 * 2];
+        for _ in 0..200 {
+            a.fill(&mut buf, 2, rate, Duration::ZERO);
+            out.extend(buf.iter().step_by(2).copied());
+        }
+        // skip the 10 ms fade-in, count zero crossings over 1.5 s
+        let s = &out[960..960 + 72000];
+        let zc = s.windows(2).filter(|w| (w[0] <= 0.0) != (w[1] <= 0.0)).count();
+        let f = zc as f32 / 2.0 / 1.5;
+        let jump = s.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
+        let peak = s.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        (f, jump, peak)
+    }
+
+    #[test]
+    fn stretch_keeps_pitch() {
+        for sp in [1.0f32, 1.08, 0.5, 2.0] {
+            let (f, jump, peak) = run(sp, 220.0);
+            println!("speed {sp}: freq {f:.1} Hz, max step {jump:.4}, peak {peak:.3}");
+            assert!((f - 220.0).abs() < 6.0, "pitch changed at speed {sp}: {f}");
+            assert!(jump < 0.06, "click at speed {sp}: {jump}");
+        }
+    }
 }

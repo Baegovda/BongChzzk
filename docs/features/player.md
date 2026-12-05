@@ -9,7 +9,7 @@ Threads: fetch (playlist+segments+demux) -> vq/aq -> video MFT / audio MFT -> fr
 - egui paint callback needs the framebuffer format -> `install_wgpu` stores it in callback_resources (assumes eframe defaults: msaa 1, no depth).
 - 60 fps on 60 Hz: present at most one new frame per paint unless >1 frame late, else clock jitter causes ~10-40 drops/s.
 - AAC via MF (CLSID_MSAACDecMFT): MF_MT_USER_DATA = 12-byte HEAACWAVEINFO tail (+0xFE profile) + ASC from esds.
-- Latency: start 2 segments behind live (~4 s), 1.08x speed if buffer > 6.5 s, jump to live if > 15 s. Expired token = 401/403/404/410 repeated -> needs_refresh + Error.
+- Latency: start 2 segments behind live (~4 s), 1.08x speed if buffer > 6.5 s, jump to live if > 15 s. Speed changes go through a WSOLA time-stretcher in audio.rs (20 ms Hann frames, 10 ms hop, +-5 ms search) so pitch stays put (the old linear resampler raised voices 8% = "thin voice" bug). Test: `cargo test --bin bongchzzk stretch_keeps_pitch`. Expired token = 401/403/404/410 repeated -> needs_refresh + Error.
 ## VOD / clips (progressive MP4)
 API: `play_mp4(url, start_secs)`, `seek(secs)`, `set_paused`/`is_paused`, `set_speed(0.5..=2.0)` (VOD only; pitch shifts, linear resampler), status `position`/`duration`/`paused`/`speed`, `PlayerState::Ended`. URL: `api::Client::video_playback(no)` / `clip_playback(uid)` -> `progressive_for(1080)`. Test: `play -- --vod <no> | --clip <uid> [--seek S] [--at T:seek=S|pause|resume|speed=X]`.
 - moov via Range (front or end of file); sample tables stts/ctts/stsc/stsz/stco/co64/stss + elst media_time. 10 h 1080p60 VOD = 2.2 M video + 1.7 M audio samples: moov load 0.45-3.2 s, tables ~95 MB RAM.
