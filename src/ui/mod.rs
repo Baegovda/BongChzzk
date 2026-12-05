@@ -937,6 +937,7 @@ impl eframe::App for App {
             self.first_frame_logged = true;
             crate::timing::mark("first frame");
         }
+        crate::timing::maybe_finish(self.data_marks >= 6);
         if ctx.input(|i| i.viewport().close_requested()) {
             // closing the window ends the whole program at once (no tray): save, then exit the process
             // so no worker thread (player, chat, watcher) can keep it alive.
